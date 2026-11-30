@@ -14,18 +14,20 @@ def mv(dx=0, dy=0, dz=0):
 
 
 # --- 動かすものと、その移動（世界座標）---
-#   AGV は通路に沿った直線走行。車体の向きと進行方向を一致させるため、
-#   曲がらない区間だけを走らせ、端で設備の背後／画面外に入って再開する。
+#   AGV は床に引いた通路の直線区間だけを走る。車体の向きと進行方向は一致。
+#   delay は負の値にして、開始時点ですでに通路上に分散している状態にする
+#   （正の delay だと待機中に同じ位置へ重なるため）。
+#   端は opacity で出入りさせ、瞬間移動を見せない。
 AGV = [
-    ('palfv-agv-0', dict(dx=152),  11.0, 0.0),    # 奥の通路を +x へ
-    ('palfv-agv-1', dict(dx=152),  13.5, 4.2),    # 手前の通路を +x へ
-    ('palfv-agv-2', dict(dy=58),    8.5, 2.0),    # 右端の通路を +y へ
+    # (class, 移動, 周期, 開始オフセット秒, 受け渡し停止 (t0,t1,frac) or None)
+    ('palfv-agv-0', dict(dx=164), 11.0, 0.0, None),            # レーンA 積載
+    ('palfv-agv-1', dict(dx=164), 11.0, 5.5, None),            # レーンA 半周期ずらし
+    ('palfv-agv-2', dict(dx=164), 13.5, 2.0, (40, 55, 0.45)),  # レーンB 受け渡しで停止
+    ('palfv-agv-3', dict(dx=86),  12.0, 1.0, None),            # 右：現場の搬送
 ]
-PKG = ('palfv-pkg', dict(dx=126), 9.0, 7)          # コンベヤ上の荷物（7個）
-TRUCK = [
-    ('palfv-truck-0', dict(dy=0),  0, 0),          # 接車中（動かさない）
-    ('palfv-truck-1', dict(dy=34), 16.0, 6.0),     # バースへ後退
-]
+# コンベヤ上の荷物（左の仕分けライン：-x へ流れる／右の現場ライン：+x へ流れる）
+PKG = ('palfv-pkg', dict(dx=-112), 9.0, 7)   # x=200 → 88（搬送面 84〜210 の内側）
+PKG2 = ('palfv-pkg2', dict(dx=62), 7.5, 4)   # x=16 → 78（搬送面 10〜86 の内側）
 
 
 def css():
@@ -59,50 +61,49 @@ def css():
 
     # --- AGV ---
     o.append("""
-/* --- B. AGV・AMR が通路を走る（直線区間。車体の向きは進行方向と一致） --- */
+/* --- B. AGV・AMR が通路を走る
+       ・ソーター／コンベヤ／ラック／人物の占有範囲とは重ならない帯だけを走る
+       ・一方通行。前進と後退の繰り返しはしない
+       ・端は不透明度で出入りさせ、折り返しの瞬間移動を見せない
+       ・レーンBの1台は受け渡しコンベヤの手前で停止してから抜ける --- */
 .palfv .palfv-agv{will-change:transform}""")
-    for i, (cls, d, dur, delay) in enumerate(AGV):
+    for cls, d, dur, delay, hold in AGV:
         sx, sy = mv(**d)
-        o.append(f"""@keyframes {cls}-run{{
+        if hold:
+            t0, t1, f = hold
+            o.append(f"""@keyframes {cls}-run{{
+  0%   {{transform:translate(0,0);opacity:0}}
+  6%   {{opacity:1}}
+  {t0}%  {{transform:translate({sx*f:.2f}px,{sy*f:.2f}px)}}
+  {t1}%  {{transform:translate({sx*f:.2f}px,{sy*f:.2f}px)}}
+  88%  {{opacity:1}}
+  100% {{transform:translate({sx:.2f}px,{sy:.2f}px);opacity:0}}
+}}
+.palfv .{cls}{{animation:{cls}-run {dur}s -{delay}s linear infinite}}""")
+        else:
+            o.append(f"""@keyframes {cls}-run{{
   0%  {{transform:translate(0,0);opacity:0}}
   6%  {{opacity:1}}
   88% {{opacity:1}}
   100%{{transform:translate({sx:.2f}px,{sy:.2f}px);opacity:0}}
 }}
-.palfv .{cls}{{animation:{cls}-run {dur}s {delay}s linear infinite}}""")
+.palfv .{cls}{{animation:{cls}-run {dur}s -{delay}s linear infinite}}""")
 
     # --- コンベヤ上の荷物 ---
-    sx, sy = mv(**PKG[1])
-    o.append(f"""
-/* --- C. コンベヤ上の荷物が一方向に流れ、仕分け点で分岐する --- */
-@keyframes palfv-pkg-run{{
+    for tag, (cls, d, dur, n) in (('左：仕分けライン', PKG), ('右：現場ライン', PKG2)):
+        sx, sy = mv(**d)
+        o.append(f"""
+/* --- C. コンベヤ上の荷物が搬送面の上だけを一方向に流れる（{tag}） --- */
+@keyframes {cls}-run{{
   0%  {{transform:translate(0,0);opacity:0}}
   5%  {{opacity:1}}
   82% {{opacity:1}}
   100%{{transform:translate({sx:.2f}px,{sy:.2f}px);opacity:0}}
 }}
-.palfv .palfv-pkg{{will-change:transform}}""")
-    n = PKG[3]
-    for i in range(n):
-        o.append(f".palfv .palfv-pkg-{i}{{animation:palfv-pkg-run {PKG[2]}s "
-                 f"{i * PKG[2] / n:.2f}s linear infinite}}")
-
-    # --- トラック ---
-    o.append("""
-/* --- D. 輸配送：1台はバースへ後退、1台は接車したまま荷役 --- */""")
-    for cls, d, dur, delay in TRUCK:
-        if dur == 0:
-            o.append(f".palfv .{cls}{{/* 接車中。動かさない */}}")
-            continue
-        sx, sy = mv(**d)
-        o.append(f"""@keyframes {cls}-back{{
-  0%  {{transform:translate(0,0);opacity:0}}
-  8%  {{opacity:1}}
-  70% {{transform:translate({sx:.2f}px,{sy:.2f}px);opacity:1}}
-  94% {{transform:translate({sx:.2f}px,{sy:.2f}px);opacity:1}}
-  100%{{transform:translate({sx:.2f}px,{sy:.2f}px);opacity:0}}
-}}
-.palfv .{cls}{{animation:{cls}-back {dur}s {delay}s cubic-bezier(.4,0,.5,1) infinite}}""")
+.palfv .{cls}{{will-change:transform}}""")
+        for i in range(n):
+            o.append(f".palfv .{cls}-{i}{{animation:{cls}-run {dur}s "
+                     f"-{i * dur / n:.2f}s linear infinite}}")
 
     # --- データ信号 ---
     o.append("""
@@ -162,19 +163,33 @@ def css():
 .palfv .palfv-trend{stroke-dasharray:1;animation:palfv-trend 9s 2.2s ease-in-out infinite}
 @keyframes palfv-trend{0%{stroke-dashoffset:1}45%,100%{stroke-dashoffset:0}}""")
 
+    # --- 右：設備からシステムへのデータ供給 ---
+    o.append("""
+/* --- H. 現場設備 → 収集 → 画面：意味のある経路だけにデータを流す --- */
+.palfv .palfv-feed{stroke-dasharray:.1 .9;stroke-dashoffset:1}
+@keyframes palfv-feed{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.palfv .palfv-feed-sorter{animation:palfv-feed 3.4s  -0.0s linear infinite}
+.palfv .palfv-feed-sensor{animation:palfv-feed 4.1s  -1.2s linear infinite}
+.palfv .palfv-feed-agv   {animation:palfv-feed 3.8s  -2.1s linear infinite}
+.palfv .palfv-feed-tablet{animation:palfv-feed 4.6s  -0.7s linear infinite}
+.palfv .palfv-feed-mon1  {animation:palfv-feed 3.6s  -2.6s linear infinite}
+.palfv .palfv-feed-mon2  {animation:palfv-feed 4.3s  -1.6s linear infinite}
+.palfv .palfv-feed-board {animation:palfv-feed 5.0s  -3.0s linear infinite}
+.palfv .palfv-hub{transform-box:fill-box;transform-origin:center}
+@keyframes palfv-hub{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.25)}}
+.palfv .palfv-hub{animation:palfv-hub 3.4s ease-in-out infinite}""")
+
     # --- 停止・配慮 ---
     o.append("""
 /* --- 停止ボタンと prefers-reduced-motion --- */
-/* 停止時も設計図は完成状態のまま。動くものは定位置で静止させる。 */
-.palfv.is-paused .palfv__map *{animation-play-state:paused !important}
+/* 停止ボタンは .is-static を付ける（JS 側と対応）。停止時も設計図は完成状態のまま。 */
 @media (prefers-reduced-motion: reduce){
   .palfv .palfv__map *{animation:none !important}
-  .palfv .palfv-sig{opacity:0}
-  .palfv .palfv-agv,
-  .palfv .palfv-pkg,
-  .palfv .palfv-truck-1{opacity:1}
+  .palfv .palfv-sig,.palfv .palfv-feed{opacity:0}
+  .palfv .palfv-agv,.palfv .palfv-pkg,.palfv .palfv-pkg2{opacity:1}
   .palfv .palfv-draw{stroke-dashoffset:0}
 }""")
+
     return '\n'.join(o)
 
 
@@ -182,5 +197,5 @@ if __name__ == '__main__':
     out = css()
     open('fv-anim.css', 'w', encoding='utf-8').write(out)
     print('bytes', len(out))
-    for cls, d, dur, delay in AGV:
+    for cls, d, dur, delay, hold in AGV:
         print(' ', cls, d, '->', tuple(round(v, 1) for v in mv(**d)))

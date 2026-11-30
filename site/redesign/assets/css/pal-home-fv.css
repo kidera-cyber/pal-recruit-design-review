@@ -50,7 +50,7 @@
    ============================================================ */
 .palfv .palfv__map{
   position:absolute;inset:0;width:100%;height:100%;
-  z-index:-3;opacity:.9;pointer-events:none;
+  z-index:-3;opacity:1;pointer-events:none;
   animation:palfv-bgin 1.1s .04s backwards cubic-bezier(.22,1,.3,1);
 }
 @keyframes palfv-bgin{from{opacity:0}}
@@ -67,6 +67,7 @@
 
 
 
+/* ===== PAL-FV-MOTION v3 START：tools/fv_anim.py が生成。手で直さないこと ===== */
 /* ============================================================
    ===== PAL-HOME-FV v3：物流エコシステムの設計図の動き =====
    設計図そのものは固定し、その中で動くもの（AGV・荷物・車両・
@@ -91,56 +92,71 @@
 .palfv .palfv-l-net  {animation:palfv-bgin .9s .34s backwards ease-out}
 .palfv .palfv-l-far  {animation:palfv-bgin .9s .05s backwards ease-out}
 
-/* --- B. AGV・AMR が通路を走る（直線区間。車体の向きは進行方向と一致） --- */
+/* --- B. AGV・AMR が通路を走る
+       ・ソーター／コンベヤ／ラック／人物の占有範囲とは重ならない帯だけを走る
+       ・一方通行。前進と後退の繰り返しはしない
+       ・端は不透明度で出入りさせ、折り返しの瞬間移動を見せない
+       ・レーンBの1台は受け渡しコンベヤの手前で停止してから抜ける --- */
 .palfv .palfv-agv{will-change:transform}
 @keyframes palfv-agv-0-run{
   0%  {transform:translate(0,0);opacity:0}
   6%  {opacity:1}
   88% {opacity:1}
-  100%{transform:translate(131.64px,76.00px);opacity:0}
+  100%{transform:translate(142.03px,82.00px);opacity:0}
 }
-.palfv .palfv-agv-0{animation:palfv-agv-0-run 11.0s 0.0s linear infinite}
+.palfv .palfv-agv-0{animation:palfv-agv-0-run 11.0s -0.0s linear infinite}
 @keyframes palfv-agv-1-run{
   0%  {transform:translate(0,0);opacity:0}
   6%  {opacity:1}
   88% {opacity:1}
-  100%{transform:translate(131.64px,76.00px);opacity:0}
+  100%{transform:translate(142.03px,82.00px);opacity:0}
 }
-.palfv .palfv-agv-1{animation:palfv-agv-1-run 13.5s 4.2s linear infinite}
+.palfv .palfv-agv-1{animation:palfv-agv-1-run 11.0s -5.5s linear infinite}
 @keyframes palfv-agv-2-run{
+  0%   {transform:translate(0,0);opacity:0}
+  6%   {opacity:1}
+  40%  {transform:translate(63.91px,36.90px)}
+  55%  {transform:translate(63.91px,36.90px)}
+  88%  {opacity:1}
+  100% {transform:translate(142.03px,82.00px);opacity:0}
+}
+.palfv .palfv-agv-2{animation:palfv-agv-2-run 13.5s -2.0s linear infinite}
+@keyframes palfv-agv-3-run{
   0%  {transform:translate(0,0);opacity:0}
   6%  {opacity:1}
   88% {opacity:1}
-  100%{transform:translate(-50.23px,29.00px);opacity:0}
+  100%{transform:translate(74.48px,43.00px);opacity:0}
 }
-.palfv .palfv-agv-2{animation:palfv-agv-2-run 8.5s 2.0s linear infinite}
+.palfv .palfv-agv-3{animation:palfv-agv-3-run 12.0s -1.0s linear infinite}
 
-/* --- C. コンベヤ上の荷物が一方向に流れ、仕分け点で分岐する --- */
+/* --- C. コンベヤ上の荷物が搬送面の上だけを一方向に流れる（左：仕分けライン） --- */
 @keyframes palfv-pkg-run{
   0%  {transform:translate(0,0);opacity:0}
   5%  {opacity:1}
   82% {opacity:1}
-  100%{transform:translate(109.12px,63.00px);opacity:0}
+  100%{transform:translate(-96.99px,-56.00px);opacity:0}
 }
 .palfv .palfv-pkg{will-change:transform}
-.palfv .palfv-pkg-0{animation:palfv-pkg-run 9.0s 0.00s linear infinite}
-.palfv .palfv-pkg-1{animation:palfv-pkg-run 9.0s 1.29s linear infinite}
-.palfv .palfv-pkg-2{animation:palfv-pkg-run 9.0s 2.57s linear infinite}
-.palfv .palfv-pkg-3{animation:palfv-pkg-run 9.0s 3.86s linear infinite}
-.palfv .palfv-pkg-4{animation:palfv-pkg-run 9.0s 5.14s linear infinite}
-.palfv .palfv-pkg-5{animation:palfv-pkg-run 9.0s 6.43s linear infinite}
-.palfv .palfv-pkg-6{animation:palfv-pkg-run 9.0s 7.71s linear infinite}
+.palfv .palfv-pkg-0{animation:palfv-pkg-run 9.0s -0.00s linear infinite}
+.palfv .palfv-pkg-1{animation:palfv-pkg-run 9.0s -1.29s linear infinite}
+.palfv .palfv-pkg-2{animation:palfv-pkg-run 9.0s -2.57s linear infinite}
+.palfv .palfv-pkg-3{animation:palfv-pkg-run 9.0s -3.86s linear infinite}
+.palfv .palfv-pkg-4{animation:palfv-pkg-run 9.0s -5.14s linear infinite}
+.palfv .palfv-pkg-5{animation:palfv-pkg-run 9.0s -6.43s linear infinite}
+.palfv .palfv-pkg-6{animation:palfv-pkg-run 9.0s -7.71s linear infinite}
 
-/* --- D. 輸配送：1台はバースへ後退、1台は接車したまま荷役 --- */
-.palfv .palfv-truck-0{/* 接車中。動かさない */}
-@keyframes palfv-truck-1-back{
+/* --- C. コンベヤ上の荷物が搬送面の上だけを一方向に流れる（右：現場ライン） --- */
+@keyframes palfv-pkg2-run{
   0%  {transform:translate(0,0);opacity:0}
-  8%  {opacity:1}
-  70% {transform:translate(-29.44px,17.00px);opacity:1}
-  94% {transform:translate(-29.44px,17.00px);opacity:1}
-  100%{transform:translate(-29.44px,17.00px);opacity:0}
+  5%  {opacity:1}
+  82% {opacity:1}
+  100%{transform:translate(53.69px,31.00px);opacity:0}
 }
-.palfv .palfv-truck-1{animation:palfv-truck-1-back 16.0s 6.0s cubic-bezier(.4,0,.5,1) infinite}
+.palfv .palfv-pkg2{will-change:transform}
+.palfv .palfv-pkg2-0{animation:palfv-pkg2-run 7.5s -0.00s linear infinite}
+.palfv .palfv-pkg2-1{animation:palfv-pkg2-run 7.5s -1.88s linear infinite}
+.palfv .palfv-pkg2-2{animation:palfv-pkg2-run 7.5s -3.75s linear infinite}
+.palfv .palfv-pkg2-3{animation:palfv-pkg2-run 7.5s -5.62s linear infinite}
 
 /* --- F. 現場データの流れ：設備・人・車両 → 取得 → 連携 → 統合 → 分析 → 現場改善
        意味のある接続ラインの上だけを流す。赤は中央の1本に限定する。 --- */
@@ -196,17 +212,29 @@
 .palfv .palfv-trend{stroke-dasharray:1;animation:palfv-trend 9s 2.2s ease-in-out infinite}
 @keyframes palfv-trend{0%{stroke-dashoffset:1}45%,100%{stroke-dashoffset:0}}
 
+/* --- H. 現場設備 → 収集 → 画面：意味のある経路だけにデータを流す --- */
+.palfv .palfv-feed{stroke-dasharray:.1 .9;stroke-dashoffset:1}
+@keyframes palfv-feed{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.palfv .palfv-feed-sorter{animation:palfv-feed 3.4s  -0.0s linear infinite}
+.palfv .palfv-feed-sensor{animation:palfv-feed 4.1s  -1.2s linear infinite}
+.palfv .palfv-feed-agv   {animation:palfv-feed 3.8s  -2.1s linear infinite}
+.palfv .palfv-feed-tablet{animation:palfv-feed 4.6s  -0.7s linear infinite}
+.palfv .palfv-feed-mon1  {animation:palfv-feed 3.6s  -2.6s linear infinite}
+.palfv .palfv-feed-mon2  {animation:palfv-feed 4.3s  -1.6s linear infinite}
+.palfv .palfv-feed-board {animation:palfv-feed 5.0s  -3.0s linear infinite}
+.palfv .palfv-hub{transform-box:fill-box;transform-origin:center}
+@keyframes palfv-hub{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.25)}}
+.palfv .palfv-hub{animation:palfv-hub 3.4s ease-in-out infinite}
+
 /* --- 停止ボタンと prefers-reduced-motion --- */
-/* 停止時も設計図は完成状態のまま。動くものは定位置で静止させる。 */
-/* 停止ボタンは .is-static を付ける（JS 側と対応）。個別の指定は下の「停止状態」の節にある。 */
+/* 停止ボタンは .is-static を付ける（JS 側と対応）。停止時も設計図は完成状態のまま。 */
 @media (prefers-reduced-motion: reduce){
   .palfv .palfv__map *{animation:none !important}
-  .palfv .palfv-sig{opacity:0}
-  .palfv .palfv-agv,
-  .palfv .palfv-pkg,
-  .palfv .palfv-truck-1{opacity:1}
+  .palfv .palfv-sig,.palfv .palfv-feed{opacity:0}
+  .palfv .palfv-agv,.palfv .palfv-pkg,.palfv .palfv-pkg2{opacity:1}
   .palfv .palfv-draw{stroke-dashoffset:0}
 }
+/* ===== PAL-FV-MOTION v3 END ===== */
 
 
 .palfv .palfv__inner{
@@ -380,7 +408,9 @@
 .palfv.is-static .palfv-trend,
 .palfv.is-static .palfv-agv,
 .palfv.is-static .palfv-pkg,
-.palfv.is-static .palfv-truck-1,
+.palfv.is-static .palfv-pkg2,
+.palfv.is-static .palfv-feed,
+.palfv.is-static .palfv-hub,
 .palfv.is-static .palfv-agvsig,
 .palfv.is-static .palfv-ledp,
 .palfv.is-static .palfv-led-1,
@@ -393,7 +423,9 @@
 /* 止めたときも設計図は完成状態。動くものは定位置で見える状態に戻す。 */
 .palfv.is-static .palfv-agv,
 .palfv.is-static .palfv-pkg,
-.palfv.is-static .palfv-truck-1{opacity:1;transform:none}
+.palfv.is-static .palfv-pkg2{opacity:1;transform:none}
+.palfv.is-static .palfv-feed{stroke-dasharray:none;stroke-dashoffset:0;opacity:.75}
+.palfv.is-static .palfv-hub{opacity:.8;transform:none}
 .palfv.is-static .palfv-trend{stroke-dashoffset:0}
 .palfv.is-static .palfv-agvsig,
 .palfv.is-static .palfv-ledp,
@@ -430,29 +462,30 @@
   .palfv .palfv__meta{margin:20px 1% 0;font-size:8px;letter-spacing:.08em}
   .palfv .palfv__side{display:none}
   .palfv .palfv__motion{bottom:20px;font-size:10px}
-  /* ===== PAL-FV-BLUEPRINT v3：スマートフォン =====
-     slice で切り出すと画面には中央付近（余白）しか入らない。
+  /* ===== PAL-FV-BLUEPRINT v4：スマートフォン =====
+     slice で切り出すと、画面に入るのは viewBox の中央（x 429〜771＝余白）だけ。
      設計図を縮小すると何を描いているか分からなくなるので、縮小はせず、
-     見せたい部分を可視範囲へ寄せる。
-       左上 … 物流センター（ラック・コンベヤ・仕分け・AGV）
-       下   … ドック・トラック・FDE・システム開発
-     中央のキャッチコピーを最優先し、背景の濃度を下げる。 */
-  .palfv .palfv__map{opacity:.52}
+     見せたい部分を可視範囲へ寄せる。中央のキャッチコピーの可読性を最優先する。
+       上  … 物流センター（ラック・AGV通路・自動仕分け設備）
+       下  … FDE／システム開発／稼働ボード
+     CTA の帯には設備が重ならないよう、上下に振り分ける。 */
+  .palfv .palfv__map{opacity:.5}
   /* 中央の白抜きは、狭い画面では全面にかかってしまうため弱める */
-  .palfv .palfv-centermask{opacity:.3}
-  .palfv .palfv-l-plant{transform:translate(calc(var(--palfv-pla-x) + 300px),
-                                            calc(var(--palfv-pla-y) - 196px - var(--palfv-sc) * 16px))}
-  .palfv .palfv-l-panel{transform:translate(calc(var(--palfv-pan-x) - 430px),
-                                            calc(var(--palfv-pan-y) + 258px - var(--palfv-sc) * 20px))}
+  .palfv .palfv-centermask{opacity:.26}
+  .palfv .palfv-l-plant{transform:translate(calc(var(--palfv-pla-x) + 390px),
+                                            calc(var(--palfv-pla-y) - 150px - var(--palfv-sc) * 14px))}
+  .palfv .palfv-l-panel{transform:translate(calc(var(--palfv-pan-x) - 380px),
+                                            calc(var(--palfv-pan-y) + 250px - var(--palfv-sc) * 18px))}
   .palfv .palfv-l-net,
-  .palfv .palfv-l-sig{opacity:.5}
-  /* 描画負荷を下げる：信号は3本、荷物は4個まで */
+  .palfv .palfv-l-sig{opacity:.42}
+  /* 描画負荷を下げる：信号は3本、荷物は4個まで、AGVは2台まで */
   .palfv .palfv-sig-1,
   .palfv .palfv-sig-4,
   .palfv .palfv-sig-5{display:none}
   .palfv .palfv-pkg-4,
   .palfv .palfv-pkg-5,
-  .palfv .palfv-pkg-6{display:none}
+  .palfv .palfv-pkg-6,
+  .palfv .palfv-pkg2-3{display:none}
   .palfv .palfv-agv-2{display:none}
   .palfv .palfv-node{animation:none;opacity:.5}
 }
@@ -468,7 +501,8 @@
   }
   /* 設計図は完成状態のまま。動くものは定位置で見えるようにする。 */
   .palfv .palfv-draw{stroke-dashoffset:0}
-  .palfv .palfv-agv,.palfv .palfv-pkg,.palfv .palfv-truck-1{opacity:1;transform:none}
+  .palfv .palfv-agv,.palfv .palfv-pkg,.palfv .palfv-pkg2{opacity:1;transform:none}
+  .palfv .palfv-feed{stroke-dasharray:none;stroke-dashoffset:0;opacity:.7}
   .palfv .palfv-trend{stroke-dashoffset:0}
   .palfv .palfv-sig{opacity:0}
   .palfv .palfv-scanbeam{opacity:0}

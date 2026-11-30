@@ -30,24 +30,88 @@ CSS = os.path.join(ROOT, 'site', 'redesign', 'assets', 'css', 'pal-home-fv.css')
 CHECK = '--check' in sys.argv
 APPLY = '--apply' in sys.argv
 
+M_START = '/* ===== PAL-FV-MOTION v3 START'
+M_END = '/* ===== PAL-FV-MOTION v3 END ===== */'
+
+# ------------------------------------------------------------------
+# 背景の線はニュートラルグレーに置き換える。
+# 中央の黒と赤のタイポグラフィを主役にするため、背景に純黒・濃い黒は使わない。
+# 濃度は「外形線 → 内部構造線 → 補助線」の順に落とし、一律には薄くしない。
+# fv_iso の定数は CROSSOVER セクション（home の相関図）と共用しているので、
+# 定数そのものは変えず、FVの出力に対してだけ置き換える。
+# ------------------------------------------------------------------
+PALETTE = {
+    '#5F6873': '#969CA3',   # 建物・主要設備の外形線
+    '#848D97': '#A5ABB2',   # 設備の輪郭線
+    '#A8B1BA': '#B5BBC2',   # 内部構造線
+    '#C7CDD4': '#CDD1D6',   # 床面・搬送ルート
+    '#F4F5F6': '#F5F6F7',   # 薄い面塗り
+    '#9AA0A5': '#B5BBC2',   # データ信号（赤以外）
+}
+
+
+# 色を薄くしたぶん、主要な外形線だけ線幅を少し上げて輪郭が消えないようにする。
+WIDTHS = {'stroke-width="1.3"': 'stroke-width="1.5"',
+          'stroke-width="0.95"': 'stroke-width="1.08"',
+          'stroke-width=".95"': 'stroke-width="1.08"'}
+
+
+def recolor(svg):
+    for old, new in PALETTE.items():
+        svg = svg.replace(old, new).replace(old.lower(), new)
+    for old, new in WIDTHS.items():
+        svg = svg.replace(old, new)
+    return svg
+
 
 def main():
-    svg = fv_scene.build()
+    svg = recolor(fv_scene.build())
     css = fv_anim.css()
     print(f'  SVG : {len(svg):,} bytes')
     print(f'  CSS : {len(css):,} bytes')
 
+    # --- 干渉検証（設備・人物・AGVの占有範囲を全周期でつき合わせる）---
+    bad = 0
+    for label, zones in (('左（FIELD OPERATIONS）', fv_scene.ZL),
+                         ('右（DIGITAL ENGINEERING）', fv_scene.ZR)):
+        rep = zones.report(cycle=60)
+        bad += len(rep)
+        print(f'  干渉検証 {label}：固定 {len(zones.fixed)} / 走行 {len(zones.moving)} → '
+              + ('問題なし' if not rep else f'{len(rep)} 件'))
+        for r in rep:
+            print('      ×', r)
+    if bad and APPLY:
+        print('  干渉が残っているため反映を中止します。')
+        sys.exit(2)
+
+    # --- 純黒が混ざっていないか ---
+    import re as _re
+    darks = sorted(set(c.upper() for c in _re.findall(r'#([0-9A-Fa-f]{6})', svg)
+                       if int(c[:2], 16) + int(c[2:4], 16) + int(c[4:], 16) < 330
+                       and c.upper() != 'E60012'))
+    print('  背景の濃い色：', ', '.join('#' + d for d in darks) if darks else 'なし（純黒・濃色は不使用）')
+
     html = open(HTML, encoding='utf-8').read()
     cur = re.search(r'<svg class="palfv__map".*?</svg>', html, re.S)
-    same = bool(cur) and cur.group(0) == svg
-    print('  現在の正本と', '一致' if same else '差分あり')
+    same_svg = bool(cur) and cur.group(0) == svg
+
+    cssfile = open(CSS, encoding='utf-8').read()
+    i, j = cssfile.index(M_START), cssfile.index(M_END) + len(M_END)
+    block = cssfile[:i] + M_START + '：tools/fv_anim.py が生成。手で直さないこと ===== */\n' \
+        + css.strip() + '\n' + M_END + cssfile[j:]
+    same_css = block == cssfile
+    print('  正本HTML：', '一致' if same_svg else '差分あり',
+          '／ 正本CSS：', '一致' if same_css else '差分あり')
 
     if CHECK:
-        sys.exit(0 if same else 1)
-    if APPLY and not same:
-        html = html[:cur.start()] + svg + html[cur.end():]
-        open(HTML, 'w', encoding='utf-8').write(html)
-        print('  正本HTMLへ反映しました。tools/build_home.py で home.html を作り直してください。')
+        sys.exit(0 if (same_svg and same_css) else 1)
+    if APPLY:
+        if not same_svg:
+            html = html[:cur.start()] + svg + html[cur.end():]
+            open(HTML, 'w', encoding='utf-8').write(html)
+        if not same_css:
+            open(CSS, 'w', encoding='utf-8').write(block)
+        print('  正本HTML・CSSへ反映しました。tools/build_home.py で home.html を作り直してください。')
 
 
 if __name__ == '__main__':
