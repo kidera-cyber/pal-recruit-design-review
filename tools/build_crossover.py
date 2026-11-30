@@ -660,8 +660,10 @@ def ensure_assets(html):
     """CSS / JS の読み込みを1回だけ入れる。"""
     css_tag = f'<link rel="stylesheet" href="assets/css/pal-crossover.css?v={VER}">'
     js_tag = f'<script src="assets/js/pal-crossover.js?v={VER}" defer></script>'
-    html = re.sub(r'<link rel="stylesheet" href="assets/css/pal-crossover\.css[^>]*>', '', html)
+    # 改行ごと取り除く。残すと --apply のたびに空行が1行ずつ増えていく。
+    html = re.sub(r'<link rel="stylesheet" href="assets/css/pal-crossover\.css[^>]*>\n?', '', html)
     html = re.sub(r'<script src="assets/js/pal-crossover\.js[^>]*></script>\n?', '', html)
+    html = re.sub(r'(href="assets/css/pal-home-fv\.css[^>]*>)\n+', r'\1\n', html)
     anchor = re.search(r'<link rel="stylesheet" href="assets/css/pal-home-fv\.css[^>]*>', html)
     html = html[:anchor.end()] + '\n' + css_tag + html[anchor.end():]
     anchor = re.search(r'<script src="assets/js/pal-home-fv\.js[^>]*></script>', html)
