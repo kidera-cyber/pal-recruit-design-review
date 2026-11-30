@@ -1,2 +1,6 @@
 .DS_Store
 _backup_*/
+
+# PRM が書き出す求人詳細の原稿データ（PRMの database/prm.db が正本）
+# entry/jobs.json は、この repo 単体でもエントリーページを作り直せるよう追跡する
+site/redesign/jobs/jobs-detail.json

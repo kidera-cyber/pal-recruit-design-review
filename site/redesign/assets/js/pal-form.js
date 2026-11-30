@@ -13,7 +13,10 @@
   /* ---------- 1. 動作モードの判定 ---------- */
   // PRM がローカルで同一オリジン配信している場合のみ「送信できる」
   var host = location.hostname;
-  var isLocalHost = (host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1');
+  // ローカル、または社内ネットワーク（プライベートIP）で配信されている場合
+  var isLocalHost = (host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1')
+    || /^10\./.test(host) || /^192\.168\./.test(host)
+    || /^172\.(1[6-9]|2\d|3[01])\./.test(host) || /\.local$/i.test(host);
   // PRM が同一オリジンで配信している2つの経路。
   //   /recruit/… 採用サイトの作業コピー（読み取り専用）
   //   /verify/…  PRM が生成するローカル検証用サイト

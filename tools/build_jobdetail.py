@@ -1,0 +1,428 @@
+#!/usr/bin/env python3
+# ============================================================
+# ===== build_jobdetail v1 =====
+# 求人データ（jobs/jobs-detail.json）から、求人詳細ページを生成する。
+#
+#   ・現在公開しているページと同じマークアップを出す。
+#     デザイン（クラス・レイアウト・共通ヘッダー/フッター）は変更しない。
+#   ・原稿は PRM（pal-recruit-manager）が書き出す JSON を正本とする。
+#   ・同じ原稿から何度生成しても同じ結果になる（冪等）。
+#
+#   使い方:
+#     python3 -I tools/build_jobdetail.py                 生成
+#     python3 -I tools/build_jobdetail.py --check         現在のファイルと一致するか確認
+#     python3 -I tools/build_jobdetail.py --root <dir>    出力先を変える（PRMの公開処理が使う）
+#     python3 -I tools/build_jobdetail.py --json          結果をJSONで返す
+# ============================================================
+import json, html, os, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _opt(name, default):
+    if name in sys.argv:
+        i = sys.argv.index(name)
+        if i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return default
+
+
+SITE = os.path.abspath(_opt('--root', os.path.join(ROOT, 'site', 'redesign')))
+DATA = os.path.abspath(_opt('--data', os.path.join(SITE, 'jobs', 'jobs-detail.json')))
+CHECK = '--check' in sys.argv
+JSON_OUT = '--json' in sys.argv
+
+E = html.escape
+# 既存ページの書き方に合わせる。HOMEだけ相対HTML、ほかは本番サイトのパス。
+NAV = [('home', 'ホーム', 'HOME'), ('about', 'PALを知る', 'ABOUT'),
+       ('work', '仕事を知る', 'WORK'), ('people', '人を知る', 'PEOPLE'),
+       ('career', 'キャリア', 'CAREER'), ('jobs', '募集職種', 'JOBS'),
+       ('faq', 'FAQ', 'Q&amp;A')]
+
+
+def nav_href(key, depth):
+    if key == 'home':
+        return '../' * depth + 'home.html'
+    return '../' * (depth + 1) + key + '/'
+
+LOGO = ('<span class="logo__plate"><img class="logo__img" src="{a}assets/images/pal-logo.webp" '
+        'srcset="{a}assets/images/pal-logo-240.webp 240w, {a}assets/images/pal-logo.webp 600w" '
+        'sizes="(max-width:760px) 62px, 70px" width="600" height="240" alt="" decoding="async">'
+        '</span><span class="logo__txt">RECRUIT<small>株式会社PAL 採用サイト</small></span>')
+
+
+def head(j, depth):
+    """depth: redesign/ から何階層下か（jobs/ は1、jobs/openings/ は2）"""
+    p = '../' * depth
+    a = '../' * (depth + 1)
+    ld = '\n'.join(
+        f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False, separators=(",", ":"))}</script>'
+        for x in j.get('jsonld', []))
+    return f'''<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>{E(j["seo_title"])}</title>
+<meta name="description" content="{E(j["seo_description"])}">
+<link rel="canonical" href="{j["canonical"]}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{a}assets/css/style.css?v=logo1">
+<link rel="stylesheet" href="{p}assets/css/system-h.css">
+<!-- ===== WHITE-EDITORIAL v1：採用サイト共通の白基調デザイン（A案）。
+     NEXT STEP（.entry）とフッター（.ftr）の配色は
+     assets/css/white-editorial.css が .we スコープで後勝ち上書きする。
+     文言・リンク・会社情報は変更していない。
+     戻すときは <body> の we と、この link の2行を外す。 ===== -->
+<link rel="stylesheet" href="{p}assets/css/white-editorial.css?v=5">
+{ld}
+<style>
+.proto-bar{{background:#000;color:#fff;padding:10px 20px;font-size:12.5px;text-align:center;position:relative;z-index:600}}
+.proto-bar b{{color:#ff8186}}
+@media (prefers-reduced-motion:reduce){{ .reveal{{opacity:1!important;transform:none!important}} }}
+</style>
+</head>'''
+
+
+def header(j, depth):
+    p = '../' * depth
+    a = '../' * (depth + 1)
+    nl = '\n'
+    cur = ' aria-current="page" class="is-current"'
+    gnav = nl.join(
+        f'      <a href="{nav_href(h, depth)}"{cur if h == "jobs" else ""}>{ja}<small>{en}</small></a>'
+        for h, ja, en in NAV)
+    drawer = nl.join(
+        f'  <a href="{nav_href(h, depth)}"{cur if h == "jobs" else ""}>{ja}<span>{en}</span></a>'
+        for h, ja, en in NAV)
+    return f'''<body class="we">
+<div class="proto-bar">{j["proto_note"]}</div>
+<a class="skip-link" href="#main">本文へスキップ</a>
+<header class="hdr" id="hdr">
+  <div class="hdr__inner">
+    <a class="logo" href="{p}home.html" aria-label="PAL RECRUIT トップへ">{LOGO.format(a=a)}</a>
+    <nav class="gnav" aria-label="グローバルメニュー">
+{gnav}
+    </nav>
+    <!-- ===== ENTRY CTA v2 START：準備中のボタンを、求人ごとのエントリーページへの導線に差し替え ===== -->
+    <a class="btn btn--red hdr__cta" href="{p}entry/index.html" data-cta="header">ENTRY</a>
+    <!-- ===== ENTRY CTA v2 END ===== -->
+    <button class="hdr__toggle" id="navToggle" aria-expanded="false" aria-controls="drawer" aria-label="メニューを開く"><span></span><span></span><span></span>MENU</button>
+  </div>
+</header>
+<div class="drawer" id="drawer">
+{drawer}
+  <!-- ===== ENTRY CTA v2 START：準備中のボタンを、求人ごとのエントリーページへの導線に差し替え ===== -->
+  <a class="btn btn--red" href="{p}entry/index.html" data-cta="drawer">エントリーする</a>
+  <a class="btn btn--ghost" href="{p}contact.html" data-cta="drawer-contact">採用に関するお問い合わせ</a>
+  <!-- ===== ENTRY CTA v2 END ===== -->
+</div>
+'''
+
+
+def footer(depth):
+    p = '../' * depth
+    a = '../' * (depth + 1)
+    n = '../' * (depth + 1)
+    return f'''<footer class="ftr">
+  <div class="wrap">
+    <div class="ftr__top">
+      <div class="ftr__about">
+        <a class="logo" href="{p}home.html">{LOGO.format(a=a)}</a>
+        <p>株式会社PAL｜DXソリューションカンパニー。「物流をコストから、戦略資産に。」を掲げ、分断された物流現場・システム・設備・データをつなぎ、物流DXの設計・実装・運用・改善までを担います。</p>
+        <dl class="ftr__info"><dt>会社名</dt><dd>株式会社PAL</dd><dt>設立</dt><dd>2000年12月</dd><dt>代表</dt><dd>辻 有吾</dd><dt>資本金</dt><dd>9,000万円</dd><dt>従業員</dt><dd>120名<br>アルバイト・パートを含めると約1,600名</dd><dt>拠点</dt><dd>大阪本社 / 東京オフィス</dd></dl>
+      </div>
+      <div><h3>RECRUIT</h3><nav aria-label="採用サイト内ナビゲーション"><a href="{n}about/">PALを知る</a><a href="{n}work/">仕事を知る</a><a href="{n}career/">キャリアパス</a><a href="{n}people/">社員インタビュー・1日の流れ</a><a href="{n}jobs/">募集要項</a><a href="{n}faq/">よくある質問</a><a href="{p}entry/index.html" data-cta="footer">エントリー</a><a href="{p}contact.html" data-cta="footer-contact">採用に関するお問い合わせ</a></nav></div>
+      <div><h3>COMPANY</h3><nav aria-label="コーポレートサイトへのリンク">
+        <a href="https://www.pal-style.co.jp/about/mission/" target="_blank" rel="noopener">ミッション・バリュー</a>
+        <a href="https://www.pal-style.co.jp/about/message/" target="_blank" rel="noopener">トップメッセージ</a>
+        <a href="https://www.pal-style.co.jp/about/role/" target="_blank" rel="noopener">私たちの役割</a>
+        <a href="https://www.pal-style.co.jp/service/" target="_blank" rel="noopener">サービス・事業</a>
+        <a href="https://www.pal-style.co.jp/case/" target="_blank" rel="noopener">物流DX事例</a>
+        <a href="https://www.pal-style.co.jp/company/" target="_blank" rel="noopener">会社概要</a>
+        <a href="https://www.pal-style.co.jp/contact-service/" target="_blank" rel="noopener">お問い合わせ（サービスについて）</a>
+      </nav></div>
+    </div>
+    <div class="ftr__bottom"><small>© 2026 PAL Co., Ltd.</small><small>株式会社PAL コーポレートサイト：<a href="https://www.pal-style.co.jp/" target="_blank" rel="noopener">www.pal-style.co.jp</a></small></div>
+  </div>
+</footer>
+<script src="{a}assets/js/app.js" defer></script>
+<script>
+(function(){{
+  "use strict";
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var targets = document.querySelectorAll('.reveal');
+  if(reduce){{ targets.forEach(function(el){{ el.classList.add('is-in'); }}); return; }}
+  if('IntersectionObserver' in window && targets.length){{
+    var io = new IntersectionObserver(function(entries){{
+      entries.forEach(function(en){{ if(en.isIntersecting){{ en.target.classList.add('is-in'); io.unobserve(en.target); }} }});
+    }},{{threshold:.12, rootMargin:'0px 0px -6% 0px'}});
+    targets.forEach(function(t){{ io.observe(t); }});
+  }} else {{ targets.forEach(function(t){{ t.classList.add('is-in'); }}); }}
+}})();
+</script>
+</body>
+</html>
+'''
+
+
+# ---------- 本文（A型：jobs/openings/*.html） ----------------------------
+
+def crumb(j, depth):
+    p = '../' * depth
+    jobs = f'{p}jobs.html' if depth == 2 else '../' * (depth + 1) + 'jobs/'
+    return (f'<nav class="crumb" aria-label="パンくず"><div class="wrap">'
+            f'<a href="{p}home.html">採用情報</a><a href="{jobs}">募集職種</a>'
+            f'<span aria-current="page">{E(j["crumb"])}</span></div></nav>')
+
+
+def blocks_html(blocks):
+    out = []
+    for b in blocks:
+        t = b['type']
+        if t == 'text':
+            out.append(f'      <p class="jdtext">{b["value"]}</p>')
+        elif t == 'sub':
+            cls = 'jdsub jdsub--first' if b.get('first') else 'jdsub'
+            out.append(f'      <p class="{cls}">{E(b["value"])}</p>')
+        elif t == 'tag':
+            cls = 'jdtag jdtag--w' if b.get('w') else 'jdtag'
+            out.append(f'      <p class="{cls}">{E(b["value"])}</p>')
+        elif t in ('jdcards', 'jdlist', 'jdben'):
+            # 箇条書きは「1行1項目」の文字列でも受け取れる（PRMの入力欄がその形式）
+            raw = b['items']
+            lst = [x for x in raw.split('\n') if x.strip()] if isinstance(raw, str) else raw
+            items = ''.join(f'<li>{i}</li>' for i in lst)
+            out.append(f'      <ul class="{t}">{items}</ul>')
+        elif t == 'spec':
+            rows = ''.join(f'<dt>{E(k)}</dt><dd>{v}</dd>' for k, v in b['rows'])
+            out.append(f'      <div class="jdspec"><dl>{rows}</dl></div>')
+        elif t == 'note':
+            out.append(f'      <p class="note">{b["html"]}</p>')
+        elif t == 'rel':
+            links = '\n'.join(
+                f'        <a class="btn btn--ghost" href="{l["href"]}">{E(l["label"])}'
+                f'<span class="btn__ico" aria-hidden="true">▶</span></a>' for l in b['links'])
+            out.append(f'      <p class="jdrel">\n{links}\n      </p>')
+    return '\n'.join(out)
+
+
+def main_openings(j):
+    sums = []
+    for r in j['summary']:
+        cls = 'jdsum__v jdsum__v--big' if r.get('big') else 'jdsum__v'
+        sub = f'<span class="jdsum__s">{E(r["sub"])}</span>' if r.get('sub') else ''
+        sums.append(f'      <div class="jdsum__i"><dt>{E(r["dt"])}</dt>'
+                    f'<dd class="{cls}">{E(r["dd"])}{sub}</dd></div>')
+    secs = []
+    for s in j['sections']:
+        secs.append(
+            f'''    <section class="jdsec reveal">
+      <h2 class="jdsec__h"><span class="en">{E(s["no"])}</span>{E(s["title"])}</h2>
+{blocks_html(s["blocks"])}
+    </section>''')
+    nl2 = '\n\n'
+    e = j.get('entry', {})
+    cm = (j['head_comment'] + '\n') if j.get('head_comment') else ''
+    st = f'\n    <p class="jdh__st">{j["status_note"]}</p>' if j.get('status_note') else ''
+    hn = f'\n    <p class="note">{j["header_note"]}</p>' if j.get('header_note') else ''
+    return f'''<main id="main">
+{crumb(j, 2)}
+
+{cm}<section class="jdh reveal">
+  <div class="wrap">
+    <p class="slabel">{E(j["slabel"])}</p>
+    <h1 class="jdh__t">{E(j["title"])}</h1>
+    <p class="jdh__lv">{E(j["level_label"])}</p>{st}
+    <dl class="jdsum">
+{chr(10).join(sums)}
+    </dl>{hn}
+  </div>
+</section>
+
+<section class="sec sec--tight">
+  <div class="wrap">
+{nl2.join(secs)}
+  </div>
+</section>
+
+<section class="entry">
+  <div class="entry__inner wrap--narrow reveal">
+    <p class="entry__label en">NEXT STEP</p>
+    <h2>{e.get("h2", "")}</h2>
+    <p>{e.get("lead", "")}</p>
+    <div class="entry__ctas"><!-- ===== ENTRY CTA v2 START：準備中のボタンを、求人ごとのエントリーページへの導線に差し替え ===== -->
+      <a class="btn btn--red btn--lg" href="../../entry/{E(j["slug"])}.html" data-cta="job-detail" data-job-slug="{E(j["slug"])}">この求人に応募する</a>
+      <!-- ===== ENTRY CTA v2 END ===== --></div>
+    <p class="entry__sec" style="margin-bottom:6px"><a href="../../contact.html" data-cta="job-detail-contact">応募の前に質問する（採用に関するお問い合わせ）</a></p>
+    <p class="entry__sec"><a href="../../jobs.html">ほかの募集中の求人を見る</a></p>
+  </div>
+</section>
+</main>'''
+
+
+# ---------- 本文（B型：ドライバー jobs/*.html） --------------------------
+
+def main_driver(j):
+    secs = []
+    for s in j['sections']:
+        sid = f' id="{s["id"]}"' if s.get('id') else ''
+        lead = f'<p class="slead">{s["lead"]}</p>' if s.get('lead') else ''
+        if s.get('points'):
+            head_html = (f'<div class="shead reveal" style="margin-bottom:20px">'
+                         f'<p class="slabel">{E(s["slabel"])}</p>'
+                         f'<h2 class="stitle" style="font-size:clamp(21px,2.5vw,29px)">{s["title"]}</h2></div>')
+            items = '\n'.join(
+                f'      <li class="drvpt"><span class="en">{E(p["no"])}</span><b>{p["h"]}</b>'
+                f'<p>{p["body"]}</p></li>' for p in s['points'])
+            inner = f'    {head_html}\n    <ul class="drvpts reveal">\n{items}\n    </ul>'
+        elif s.get('cards'):
+            inner = (f'    <div class="shead reveal" style="margin-bottom:20px">\n'
+                     f'      <p class="slabel">{E(s["slabel"])}</p>\n'
+                     f'      <h2 class="stitle" style="font-size:clamp(21px,2.5vw,29px)">{s["title"]}</h2>\n'
+                     f'      {lead}\n    </div>\n'
+                     '    <ul class="jdcards reveal">\n'
+                     + '\n'.join(f'      <li>{c}</li>' for c in s['cards']) + '\n    </ul>')
+        elif s.get('flow'):
+            head_html = (f'<div class="shead reveal" style="margin-bottom:20px">'
+                         f'<p class="slabel">{E(s["slabel"])}</p>'
+                         f'<h2 class="stitle" style="font-size:clamp(21px,2.5vw,29px)">{s["title"]}</h2></div>')
+            items = '\n'.join(
+                f'      <li><span class="en">{E(f_["no"])}</span><b>{f_["h"]}</b><ul>'
+                + ''.join(f'<li>{i}</li>' for i in f_['items']) + '</ul></li>'
+                for f_ in s['flow'])
+            inner = f'    {head_html}\n    <ol class="drvflow reveal">\n{items}\n    </ol>'
+        elif s.get('boxes'):
+            head_html = (f'<div class="shead reveal" style="margin-bottom:20px">'
+                         f'<p class="slabel">{E(s["slabel"])}</p>'
+                         f'<h2 class="stitle" style="font-size:clamp(21px,2.5vw,29px)">{s["title"]}</h2></div>')
+            boxes = []
+            for b in s['boxes']:
+                cls = 'drvbox drvbox--wide' if b.get('wide') else 'drvbox'
+                gs = []
+                for g in b['groups']:
+                    rows = '\n'.join(f'          <dt>{E(k)}</dt><dd>{v}</dd>' for k, v in g['rows'])
+                    sty = f' style="{g["style"]}"' if g.get('style') else ''
+                    gs.append(f'''        <h3 class="drvbox__h"{sty}><span class="en">{E(g["no"])}</span>{E(g["title"])}</h3>
+        <div class="spec"><dl>
+{rows}
+        </dl></div>''')
+                boxes.append(f'''      <section class="{cls}">
+{chr(10).join(gs)}
+      </section>''')
+            notes = ''.join(
+                f'\n    <p class="note"{" style=" + chr(34) + n["style"] + chr(34) if n.get("style") else ""}>'
+                f'{n["html"]}</p>' for n in s.get('notes', []))
+            inner = (f'    {head_html}\n    <div class="drvboxes reveal">\n'
+                     + '\n'.join(boxes) + '\n    </div>' + notes)
+        elif s.get('compare'):
+            rows = '\n'.join(f'      <dt>{E(k)}</dt><dd>{v}</dd>' for k, v in s['compare'])
+            links = '\n'.join(
+                f'    <p{" style=" + chr(34) + l["style"] + chr(34) if l.get("style") else ""}>'
+                f'<a class="btn btn--ghost" href="{l["href"]}">{E(l["label"])}'
+                f'<span class="btn__ico" aria-hidden="true">▶</span></a></p>' for l in s.get('links', []))
+            inner = (f'    <div class="shead reveal" style="margin-bottom:18px">\n'
+                     f'      <p class="slabel">{E(s["slabel"])}</p>\n'
+                     f'      <h2 class="stitle" style="font-size:clamp(21px,2.5vw,29px)">{s["title"]}</h2>\n'
+                     f'      {lead}\n    </div>\n'
+                     f'    <div class="spec reveal"><dl class="drvcmp">\n{rows}\n    </dl></div>\n{links}')
+        else:
+            links = '\n'.join(
+                f'    <p{" style=" + chr(34) + l["style"] + chr(34) if l.get("style") else ""}>'
+                f'<a class="btn btn--ghost" href="{l["href"]}">{E(l["label"])}'
+                f'<span class="btn__ico" aria-hidden="true">▶</span></a></p>' for l in s.get('links', []))
+            inner = (f'    <div class="shead reveal" style="margin-bottom:18px">'
+                     f'<p class="slabel">{E(s["slabel"])}</p>'
+                     f'<h2 class="stitle" style="font-size:clamp(21px,2.5vw,29px)">{s["title"]}</h2>'
+                     f'{lead}</div>\n{links}')
+        secs.append(f'<section class="sec sec--tight"{sid}>\n  <div class="wrap">\n{inner}\n  </div>\n</section>')
+
+    e = j.get('entry', {})
+    extra = ''
+    if j.get('entry_extra_link'):
+        l = j['entry_extra_link']
+        extra = (f'\n    <div class="entry__ctas" style="margin-top:14px">'
+                 f'<a class="btn btn--ghost btn--lg" href="{l["href"]}">{E(l["label"])}'
+                 f'<span class="btn__ico" aria-hidden="true">▶</span></a></div>')
+    sec2 = ''
+    if j.get('entry_sec_link'):
+        l = j['entry_sec_link']
+        sec2 = f'\n    <p class="entry__sec"><a href="{l["href"]}">{E(l["label"])}</a></p>'
+    nl2 = '\n\n'
+    return f'''<main id="main">
+{crumb(j, 1)}
+
+<section class="phead reveal">
+  <div class="wrap">
+    <p class="slabel">{E(j["slabel"])}</p>
+    <h1 class="ptitle">{j["title"]}</h1>
+    <p class="plead">{j["lead"]}</p>
+  </div>
+</section>
+
+{nl2.join(secs)}
+
+<section class="entry">
+  <div class="entry__inner wrap--narrow reveal">
+    <p class="entry__label en">NEXT STEP</p>
+    <h2>{e.get("h2", "")}</h2>
+    <p>{e.get("lead", "")}</p>
+    <div class="entry__ctas"><!-- ===== ENTRY CTA v2 START：準備中のボタンを、求人ごとのエントリーページへの導線に差し替え ===== -->
+      <a class="btn btn--red btn--lg" href="../entry/{E(j["slug"])}.html" data-cta="job-detail" data-job-slug="{E(j["slug"])}">この求人に応募する</a>
+      <!-- ===== ENTRY CTA v2 END ===== --></div>{extra}
+    <p class="entry__sec" style="margin-bottom:6px"><a href="../contact.html" data-cta="job-detail-contact">応募の前に質問する（採用に関するお問い合わせ）</a></p>{sec2}
+  </div>
+</section>
+</main>'''
+
+
+# ---------- 書き出し ------------------------------------------------------
+
+def render(j):
+    depth = 2 if j['template'] == 'openings' else 1
+    body = main_openings(j) if j['template'] == 'openings' else main_driver(j)
+    return head(j, depth) + '\n' + header(j, depth) + '\n' + body + '\n' + footer(depth)
+
+
+def main():
+    with open(DATA, encoding='utf-8') as f:
+        data = json.load(f)
+    results = []
+    for j in data['jobs']:
+        rel = j['detail_path']
+        path = os.path.join(SITE, rel)
+        content = render(j)
+        old = None
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as f:
+                old = f.read()
+        if CHECK:
+            results.append((rel, 'OK' if old == content else ('DIFF' if old is not None else 'MISSING')))
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(content)
+        results.append((rel, 'same' if old == content else ('updated' if old is not None else 'created')))
+
+    ng = [r for r in results if r[1] in ('DIFF', 'MISSING')]
+    if JSON_OUT:
+        print(json.dumps({'ok': not (CHECK and ng), 'root': SITE, 'jobs': len(data['jobs']),
+                          'files': [{'path': r, 'state': s} for r, s in results],
+                          'changed': [r for r, s in results if s in ('created', 'updated')],
+                          'ng': [r for r, s in ng]}, ensure_ascii=False))
+        sys.exit(1 if (CHECK and ng) else 0)
+    for rel, st in results:
+        print(f'  {st:8} {rel}')
+    print(f'{len(results)} files')
+    if CHECK and ng:
+        print(f'NG: {len(ng)} 件が一致しません。')
+        sys.exit(1)
+    if CHECK:
+        print('OK: 生成物と一致しています。')
+
+
+if __name__ == '__main__':
+    main()
