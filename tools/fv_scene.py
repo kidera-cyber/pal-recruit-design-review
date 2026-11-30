@@ -113,6 +113,26 @@ def left_cluster():
     o.append(person(172, 108, pose='stand', facing='y'))
     Z.person('仕分け作業者', 172, 108)
 
+    # ---------------- 出荷ヤード（建屋の外側：画面左下に出る帯） ----------------
+    #   仕分け後のカゴ車を出荷待機させる場所。建屋の床（0〜130）の外に
+    #   コンクリートのエプロンを伸ばし、そこに待機列と作業者を置く。
+    o.append(plate(96, 130, 0, 150, 56, fill='#FDFDFE', stroke=C_EDGE, w=W_EDGE))
+    o.append(grid_floor(96, 130, 150, 56, step=25))
+    for ly in (152, 176):                      # 出荷レーンの区画線
+        o.append(path3([(100, ly, .2), (242, ly, .2)], C_HELP, W_HAIR, dash='8 6'))
+    for i in range(4):                         # 出荷待機のカゴ車
+        o.append(rollcage(150 + i * 20, 138))
+        Z.add(f'出荷待機{i}', 150 + i * 20, 138, 166 + i * 20, 149)
+    for i in range(4):                         # 搬送用コンテナの段積み
+        o.append(case_box(156 + i * 10, 160, 0, s=9, h=7))
+        o.append(case_box(156 + i * 10, 160, 7, s=9, h=7))
+    Z.add('出荷コンテナ', 156, 160, 195, 167)
+    o.append(person(238, 146, pose='scan', facing='y'))     # 出荷検品
+    Z.person('出荷検品', 238, 146)
+    o.append(person(134, 162, pose='point', facing='x'))    # 現場運営責任者
+    Z.person('現場運営責任者', 134, 162)
+    o.append(dim((96, 190, 0), (246, 190, 0), off=8))
+
     # ---------------- 出荷エリア（帯3の左側） ----------------
     o.append(rollcage(38, 104))
     o.append(rollcage(58, 104))
@@ -121,8 +141,8 @@ def left_cluster():
     for i in range(3):
         o.append(case_box(40 + i * 9, 120, 0, s=8, h=6))
     Z.add('出荷ケース', 40, 120, 66, 127)
-    o.append(person(76, 120, pose='point', facing='x'))       # 現場運営責任者
-    Z.person('現場運営責任者', 76, 120)
+    o.append(person(76, 120, pose='stand', facing='x'))       # 出荷準備
+    Z.person('出荷準備', 76, 120)
 
     # ---------------- コンベヤ上の荷物（-x へ流れる） ----------------
     #   7個とも同じ地点から流し、時間差（CSSのdelay）だけで間隔をつくる。
@@ -209,6 +229,11 @@ def right_cluster():
     Z.person('FDE', 62, 70)
     o.append(person(80, 72, pose='stand', facing='y'))
     Z.person('現場作業者', 80, 72)
+
+    # 受入・出荷の仮置き（現場側の手前）
+    o.append(rollcage(10, 66))
+    o.append(rollcage(28, 66))
+    Z.add('仮置きカゴ車', 10, 66, 44, 77)
 
     # 現場と開発の境（低い間仕切り）
     o.append(path3([(0, 88, 0), (236, 88, 0)], C_HELP, W_HAIR, dash='10 6'))
