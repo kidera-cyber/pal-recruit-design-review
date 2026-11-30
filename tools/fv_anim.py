@@ -123,27 +123,22 @@ def css():
 .palfv .palfv-sig-4{animation:palfv-sig 6.1s 4.0s linear infinite}
 .palfv .palfv-sig-5{animation:palfv-sig 8.0s 2.9s linear infinite}
 
-/* 接続点の明滅（データが届いた合図） */
-.palfv .palfv-node{transform-box:fill-box;transform-origin:center}
-@keyframes palfv-node{
-  0%,100%{opacity:.35;transform:scale(1)}
-  50%    {opacity:1;transform:scale(1.5)}
-}
-.palfv .palfv-node:nth-of-type(6n+1){animation:palfv-node 3.6s 1.6s ease-in-out infinite}
-.palfv .palfv-node:nth-of-type(6n+2){animation:palfv-node 4.4s 2.3s ease-in-out infinite}
-.palfv .palfv-node:nth-of-type(6n+3){animation:palfv-node 5.2s 1.9s ease-in-out infinite}
-.palfv .palfv-node:nth-of-type(6n+4){animation:palfv-node 4.0s 3.1s ease-in-out infinite}
-.palfv .palfv-node:nth-of-type(6n+5){animation:palfv-node 5.8s 2.7s ease-in-out infinite}
-.palfv .palfv-node:nth-of-type(6n)  {animation:palfv-node 4.8s 3.8s ease-in-out infinite}""")
+/* 接続点は静止させる。
+   線の上を走る信号でデータの流れは伝わるので、点そのものを明滅させる必要がない。
+   12個の点が別々の周期で明滅すると、意味のないちらつきになる。 */
+.palfv .palfv-node{opacity:.55}""")
 
     # --- 設備の稼働合図・画面 ---
     o.append("""
 /* --- E/G. 設備の稼働合図と、管制画面の中の変化 --- */
 @keyframes palfv-blink{0%,100%{opacity:.25}50%{opacity:1}}
+/* 明滅させるのは「稼働していることに意味がある設備」だけに絞る。
+   AGVの稼働灯と、センサ柱・制御盤の表示灯の2種類。
+   サーバラックのLEDは汎用的なIT装飾になるため点灯したままにする。 */
 .palfv .palfv-agvsig{animation:palfv-blink 1.6s linear infinite}
 .palfv .palfv-ledp  {animation:palfv-blink 2.4s .6s linear infinite}
-.palfv .palfv-led-1 {animation:palfv-blink 1.9s .2s linear infinite}
-.palfv .palfv-led-3 {animation:palfv-blink 2.7s .9s linear infinite}
+.palfv .palfv-led-1,
+.palfv .palfv-led-3 {opacity:.8}
 
 /* 作業者のバーコード読み取り（腕は動かさず、読み取りの合図だけ出す） */
 @keyframes palfv-scan{0%,70%,100%{opacity:0}78%,92%{opacity:1}}

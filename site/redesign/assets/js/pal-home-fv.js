@@ -72,7 +72,14 @@
 
   function eachVideo(fn) { Object.keys(videos).forEach(function (k) { fn(videos[k]); }); }
 
+  /* 画面外・非表示タブでは背景のCSSアニメーションも止める。
+     animation-play-state:paused なので、戻ったときに座標が飛ばず続きから動く。 */
+  function applyIdleState() {
+    fv.classList.toggle('is-idle', !!autoPaused);
+  }
+
   function applyVideoState() {
+    applyIdleState();
     var stop = paused || autoPaused;
     eachVideo(function (v) {
       if (!v) return;
