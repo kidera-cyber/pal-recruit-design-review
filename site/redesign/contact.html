@@ -102,8 +102,10 @@
             <option value="job">募集職種について</option>
             <option value="work">仕事内容について</option>
             <option value="require">応募資格・必要な経験について</option>
+            <option value="apply">応募方法について</option>
             <option value="flow">選考フローについて</option>
             <option value="place">勤務地・働き方について</option>
+            <option value="conditions">勤務条件について</option>
             <option value="new_grad">新卒採用について</option>
             <option value="career">中途採用について</option>
             <option value="visit">職場見学・会社説明について</option>
@@ -160,8 +162,9 @@
         </div>
         <div class="pform__row">
           <span class="pform__lab" id="lab-consent">個人情報の取り扱い<span class="pform__req">必須</span></span>
-          <p class="pform__help">ご入力いただいた個人情報は、採用選考およびご連絡の目的にのみ利用します。ご本人の同意なく第三者へ提供することはありません。</p>
+          <p class="pform__help" id="consentBody">ご入力いただいた個人情報は、採用選考およびご連絡の目的にのみ利用します。ご本人の同意なく第三者へ提供することはありません。</p>
           <label class="pform__consent"><input type="checkbox" name="consent" value="true" aria-describedby="err-consent"><span>個人情報の取り扱いに同意します。</span></label>
+          <input type="hidden" name="consent_version" value="v1">
           <p class="pform__err" id="err-consent"></p>
         </div>
         <p class="pform__hp" aria-hidden="true"><label>company_url<input type="text" name="company_url" tabindex="-1" autocomplete="off"></label></p>

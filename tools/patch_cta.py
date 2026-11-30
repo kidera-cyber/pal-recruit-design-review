@@ -39,6 +39,34 @@ S = '<!-- ===== ENTRY CTA v2 START：準備中のボタンを、求人ごとの�
 Eend = '<!-- ===== ENTRY CTA v2 END ===== -->'
 
 
+# ============================================================
+# ===== 応募受付表記 v1 =====
+# 実際に送信できるかどうかは配信環境で決まる（pal-form.js と同じ判定）。
+#   ・GitHub Pages などの公開プレビュー … 受付システムに接続しない
+#   ・PRM がローカル／社内LANで配信  … 実際に受け付ける
+# どちらで見ても嘘にならないよう、既定文は「送信しない」側にし、
+# ローカル配信のときだけスクリプトで文面を差し替える。
+# ============================================================
+APPLY_NOTE = (
+    '<p class="jfil__apply" id="jobsApplyNote">'
+    '※ 各求人の「この求人に応募する」から、求人ごとの専用エントリーフォームへ進めます。'
+    'このデザイン検証用プレビューでは受付システムに接続していないため、送信は行われません。</p>\n'
+    '<script>\n'
+    '/* ===== 応募受付表記 v1：PRM がローカル／社内LANで配信しているときだけ、\n'
+    '   実際に受け付けている旨に差し替える（公開プレビューでは書き換えない）。 ===== */\n'
+    '(function(){try{\n'
+    '  var h=location.hostname;\n'
+    '  var local=(h==="localhost"||h==="127.0.0.1"||h==="[::1]"||h==="::1")\n'
+    '    ||/^10\\./.test(h)||/^192\\.168\\./.test(h)||/^172\\.(1[6-9]|2\\d|3[01])\\./.test(h)||/\\.local$/i.test(h);\n'
+    '  if(!local) return;\n'
+    '  var el=document.getElementById("jobsApplyNote"); if(!el) return;\n'
+    '  el.textContent="※ 各求人の「この求人に応募する」から、求人ごとの専用エントリーフォームへ進めます。"\n'
+    '    +"この検証環境では応募を受け付け、PAL RECRUIT MANAGER の応募者管理に登録されます。";\n'
+    '}catch(e){}})();\n'
+    '</script>'
+)
+
+
 def prefix(rel):
     return '../' * rel.count('/')
 
@@ -115,6 +143,14 @@ def patch(rel):
             '<p class="applynote">※ 応募先URLの設定前です。採用担当の承認後、各求人ページから直接応募できるようになります。</p>',
             '<p class="entry__sec"><a href="contact.html" data-cta="jobs-bottom-contact">'
             '応募の前に質問する（採用に関するお問い合わせ）</a></p>')
+        # ===== 応募受付表記 v1 =====
+        # 「応募先URLは準備中」は、エントリーページができた今は実態と合わない。
+        # 一方で、公開プレビュー（GitHub Pages）からは実際に送信できないので、
+        # 「応募できる」とも書けない。環境ごとに正しい文に差し替える。
+        src = src.replace(
+            '<p class="jfil__apply">※ 各求人の応募先URLは現在準備中です。'
+            '採用担当の承認後、ボタンから直接応募できるようになります。</p>',
+            APPLY_NOTE)
         hits.append('jobs-cards')
 
     # 6. HOME（正本）の JOIN PAL

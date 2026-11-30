@@ -81,6 +81,7 @@
       <dl class="pjob__dl">
         <dt>職種</dt><dd>物流センター運営</dd>
         <dt>勤務地</dt><dd>広島県東広島市東広島流通センター</dd>
+        <dt>所在地</dt><dd>広島県東広島市西条町下見449-2　東広島流通センター</dd>
         <dt>雇用形態</dt><dd>正社員</dd>
         <dt>給与</dt><dd>420万円〜540万円</dd>
       </dl>
@@ -150,8 +151,9 @@
         </div>
         <div class="pform__row">
           <span class="pform__lab" id="lab-consent">個人情報の取り扱い<span class="pform__req">必須</span></span>
-          <p class="pform__help">ご入力いただいた個人情報は、採用選考およびご連絡の目的にのみ利用します。ご本人の同意なく第三者へ提供することはありません。</p>
+          <p class="pform__help" id="consentBody">ご入力いただいた個人情報は、採用選考およびご連絡の目的にのみ利用します。ご本人の同意なく第三者へ提供することはありません。</p>
           <label class="pform__consent"><input type="checkbox" name="consent" value="true" aria-describedby="err-consent"><span>個人情報の取り扱いに同意します。</span></label>
+          <input type="hidden" name="consent_version" value="v1">
           <p class="pform__err" id="err-consent"></p>
         </div>
         <p class="pform__hp" aria-hidden="true"><label>company_url<input type="text" name="company_url" tabindex="-1" autocomplete="off"></label></p>

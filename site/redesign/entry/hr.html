@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>【試作・非公開】人事・採用メインへのエントリー｜大阪府大阪市西区大阪本社｜株式会社PAL 採用</title>
-<meta name="description" content="株式会社PAL「人事・採用メイン」（大阪府大阪市西区大阪本社・正社員）へのエントリーフォーム。お名前・フリガナ・メールアドレス・電話番号のご入力のみで応募できます。履歴書・職務経歴書の事前提出は不要です。（redesign試作・非公開）">
+<title>【試作・非公開】人事・採用メインは募集予定です｜大阪府大阪市西区大阪本社｜株式会社PAL 採用</title>
+<meta name="description" content="株式会社PAL「人事・採用メイン」（大阪府大阪市西区大阪本社）は募集予定のため、現在は応募の受付を開始していません。募集開始までは採用に関するお問い合わせからご質問いただけます。（redesign試作・非公開）">
 <link rel="canonical" href="../../entry/hr/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +22,7 @@
 @media (prefers-reduced-motion:reduce){ .reveal{opacity:1!important;transform:none!important} }
 </style>
 </head><body class="we">
-<div class="proto-bar">【試作・非公開】エントリーフォーム｜<b>デザイン検証用プレビュー｜本番サイト未反映</b></div>
+<div class="proto-bar">【試作・非公開】エントリー｜<b>デザイン検証用プレビュー｜本番サイト未反映</b></div>
 <a class="skip-link" href="#main">本文へスキップ</a>
 <header class="hdr" id="hdr">
   <div class="hdr__inner">
@@ -62,27 +62,22 @@
 <section class="phead reveal">
   <div class="wrap">
     <p class="slabel">ENTRY</p>
-    <h1 class="ptitle">この求人に<br>エントリーする。</h1>
-    <p class="plead">入力は2分ほどで終わります。履歴書・職務経歴書の事前提出は不要です。選考が進んだ段階で、あらためてご案内します。</p>
+    <h1 class="ptitle">この求人は<br>募集予定です。</h1>
+    <p class="plead">現在、この求人の応募受付は開始していません。募集開始までの間も、仕事内容や応募資格についてのご質問は受け付けています。</p>
   </div>
 </section>
 
 <section class="sec sec--tight">
   <div class="wrap wrap--narrow pentry">
-      <ol class="psteps" aria-label="入力の進み方">
-        <li class="is-current" aria-current="step">入力</li>
-        <li>確認</li>
-        <li>完了</li>
-      </ol>
-
     <div class="pjob">
       <p class="pjob__code">求人ID PAL-0007</p>
       <p class="pjob__t">人事・採用メイン</p>
       <dl class="pjob__dl">
         <dt>職種</dt><dd>人事・採用メイン</dd>
         <dt>勤務地</dt><dd>大阪府大阪市西区大阪本社</dd>
+        <dt>所在地</dt><dd>大阪府大阪市西区新町1-4-26 四ツ橋グランドビル2階　大阪本社</dd>
         <dt>雇用形態</dt><dd>正社員</dd>
-        <dt>給与</dt><dd>420万円〜552万円</dd>
+        <dt>応募受付</dt><dd>受付開始前（募集予定）</dd>
       </dl>
       <p class="pjob__more"><a href="../jobs/openings/hr.html">この求人の募集要項を見る →</a></p>
     </div>
@@ -97,90 +92,16 @@
         <ul id="pfErrorList"></ul>
       </div>
 
-    <!-- ===== ENTRY FORM v1 START：応募フォーム（職種別）
-         受け付ける項目は、氏名・フリガナ・メール・電話・同意（必須）と
-         きっかけ・連絡事項（任意）のみ。ファイル添付の仕組みは持たない。 ===== -->
-    <div class="pstep is-active" id="pfStep1">
-      <h2 class="shead" tabindex="-1">応募内容を入力する</h2>
-      <form class="pform" id="pform" data-kind="entry" data-job-slug="hr" data-job-code="PAL-0007" data-complete="complete.html" novalidate>
-        <div class="pform__row">
-          <label class="pform__lab" for="f-name">お名前<span class="pform__req">必須</span></label>
-          <input type="text" id="f-name" name="name" autocomplete="name" placeholder="例）山田 太郎" aria-describedby="err-name">
-          <p class="pform__err" id="err-name"></p>
-        </div>
-        <div class="pform__row">
-          <label class="pform__lab" for="f-name_kana">フリガナ<span class="pform__req">必須</span></label>
-          <p class="pform__help">ひらがな・カタカナのどちらでも入力できます。</p>
-          <input type="text" id="f-name_kana" name="name_kana" autocomplete="off" placeholder="例）ヤマダ タロウ" aria-describedby="err-name_kana">
-          <p class="pform__err" id="err-name_kana"></p>
-        </div>
-        <div class="pform__row">
-          <label class="pform__lab" for="f-email">メールアドレス<span class="pform__req">必須</span></label>
-          <p class="pform__help">選考のご連絡に使用します。受信できるアドレスをご入力ください。</p>
-          <input type="email" id="f-email" name="email" autocomplete="email" placeholder="例）taro.yamada@example.com" aria-describedby="err-email">
-          <p class="pform__err" id="err-email"></p>
-        </div>
-        <div class="pform__row">
-          <label class="pform__lab" for="f-phone">電話番号<span class="pform__req">必須</span></label>
-          <input type="tel" id="f-phone" name="phone" autocomplete="tel" placeholder="例）06-1234-5678" aria-describedby="err-phone">
-          <p class="pform__err" id="err-phone"></p>
-        </div>
-        <div class="pform__row">
-          <label class="pform__lab" for="f-heard_from">PALを知ったきっかけ<span class="pform__opt">任意</span></label>
-          <select id="f-heard_from" name="heard_from" aria-describedby="err-heard_from">
-            <option value="">選択してください</option>
-            <option value="PAL公式サイト">PAL公式サイト</option>
-            <option value="PAL採用サイト">PAL採用サイト</option>
-            <option value="Google検索">Google検索</option>
-            <option value="Indeed">Indeed</option>
-            <option value="リクナビ">リクナビ</option>
-            <option value="その他の求人サイト">その他の求人サイト</option>
-            <option value="SNS">SNS</option>
-            <option value="社員・知人からの紹介">社員・知人からの紹介</option>
-            <option value="人材紹介会社">人材紹介会社</option>
-            <option value="その他">その他</option>
-          </select>
-          <p class="pform__err" id="err-heard_from"></p>
-        </div>
-        <div class="pform__row">
-          <label class="pform__lab" for="f-note">その他連絡事項<span class="pform__opt">任意</span></label>
-          <p class="pform__help">ご希望の連絡時間帯や、ご質問などがあればご記入ください。</p>
-          <textarea id="f-note" name="note" placeholder="例）平日18時以降にご連絡いただけると助かります。" aria-describedby="err-note" rows="6"></textarea>
-          <p class="pform__err" id="err-note"></p>
-        </div>
-        <div class="pform__row">
-          <span class="pform__lab" id="lab-consent">個人情報の取り扱い<span class="pform__req">必須</span></span>
-          <p class="pform__help">ご入力いただいた個人情報は、採用選考およびご連絡の目的にのみ利用します。ご本人の同意なく第三者へ提供することはありません。</p>
-          <label class="pform__consent"><input type="checkbox" name="consent" value="true" aria-describedby="err-consent"><span>個人情報の取り扱いに同意します。</span></label>
-          <p class="pform__err" id="err-consent"></p>
-        </div>
-        <p class="pform__hp" aria-hidden="true"><label>company_url<input type="text" name="company_url" tabindex="-1" autocomplete="off"></label></p>
-      </form>
-      <div class="pacts">
-        <button class="btn btn--red btn--lg" type="button" id="pfNext">入力内容を確認する</button>
-      </div>
+    <!-- ===== ENTRY NOT-YET v1 START：募集予定の求人。応募フォームは置かない ===== -->
+    <div class="pnote">
+      <b>応募の受付を開始していません</b>
+      この求人は募集予定として掲載しています。受付を開始したタイミングで、このページから応募できるようになります。
     </div>
-
-    <div class="pstep" id="pfStep2">
-      <h2 class="shead" tabindex="-1">入力内容の確認</h2>
-      <p class="pform__help">この内容で送信します。修正する場合は「入力に戻る」を押してください。</p>
-      <dl class="pconfirm">
-        <div><dt>お名前</dt><dd data-confirm="name"></dd></div>
-        <div><dt>フリガナ</dt><dd data-confirm="name_kana"></dd></div>
-        <div><dt>メールアドレス</dt><dd data-confirm="email"></dd></div>
-        <div><dt>電話番号</dt><dd data-confirm="phone"></dd></div>
-        <div><dt>PALを知ったきっかけ</dt><dd data-confirm="heard_from"></dd></div>
-        <div><dt>その他連絡事項</dt><dd data-confirm="note"></dd></div>
-        <div><dt>個人情報の取り扱い</dt><dd data-confirm="consent"></dd></div>
-      </dl>
-      <div class="pacts">
-        <button class="btn btn--red btn--lg" type="button" id="pfSend">この内容で応募する</button>
-        <button class="btn btn--ghost btn--lg" type="button" id="pfBack">入力に戻る</button>
-      </div>
+    <div class="pacts" style="margin-top:22px">
+      <a class="btn btn--red btn--lg" href="../contact.html" data-cta="entry-notyet-contact">この求人について質問する</a>
+      <a class="btn btn--ghost btn--lg" href="index.html" data-cta="entry-notyet-list">募集中の求人を見る</a>
     </div>
-    <!-- ===== ENTRY FORM v1 END ===== -->
-
-    <p class="entry__sec" style="margin-top:32px"><a href="index.html">ほかの募集中の求人を見る</a>　/　<a href="../contact.html">応募前に質問する（採用に関するお問い合わせ）</a></p>
+    <!-- ===== ENTRY NOT-YET v1 END ===== -->
   </div>
 </section>
 </main>

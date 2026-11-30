@@ -255,6 +255,9 @@
           token: token,
           name: v.name, name_kana: v.name_kana, email: v.email, phone: v.phone,
           consent: v.consent ? 'true' : '', company_url: v.company_url || '',
+          // ===== 同意文面の版管理 v1 =====
+          // 画面に出していた同意文面の版を一緒に送り、受付側で記録に残す。
+          consent_version: v.consent_version || '',
           referrer: d.referrer ? String(d.referrer).slice(0, 200) : '',
           device: deviceClass()
         };

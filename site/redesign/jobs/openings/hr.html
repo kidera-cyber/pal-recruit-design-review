@@ -142,9 +142,10 @@
     <p class="entry__label en">NEXT STEP</p>
     <h2>人事・採用メイン<br>／大阪</h2>
     <p>仕事内容と勤務条件は、このページに掲載しています。</p>
-    <div class="entry__ctas"><!-- ===== ENTRY CTA v2 START：準備中のボタンを、求人ごとのエントリーページへの導線に差し替え ===== -->
-      <a class="btn btn--red btn--lg" href="../../entry/hr.html" data-cta="job-detail" data-job-slug="hr">この求人に応募する</a>
-      <!-- ===== ENTRY CTA v2 END ===== --></div>
+    <div class="entry__ctas"><!-- ===== ENTRY CTA v3 START：受付中の求人だけ応募ボタンを出す（募集予定は問い合わせへ） ===== -->
+      <span class="btn btn--ghost btn--lg" aria-disabled="true" data-accept-state="soon">この求人は募集予定です（受付開始前）</span>
+      <a class="btn btn--red btn--lg" href="../../contact.html" data-cta="job-detail-notyet">この求人について質問する</a>
+      <!-- ===== ENTRY CTA v3 END ===== --></div>
     <p class="entry__sec" style="margin-bottom:6px"><a href="../../contact.html" data-cta="job-detail-contact">応募の前に質問する（採用に関するお問い合わせ）</a></p>
     <p class="entry__sec"><a href="../../jobs.html">ほかの募集中の求人を見る</a></p>
   </div>

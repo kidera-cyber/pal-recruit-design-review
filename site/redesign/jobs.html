@@ -95,7 +95,20 @@
         <button class="jfil__b" type="button" data-filter-location="osaka" aria-pressed="false">大阪府</button>
       </div></div>
       <p class="jfil__n">現在 <b id="jobcount">12</b> 件の求人を掲載しています。</p>
-      <p class="jfil__apply">※ 各求人の応募先URLは現在準備中です。採用担当の承認後、ボタンから直接応募できるようになります。</p>
+      <p class="jfil__apply" id="jobsApplyNote">※ 各求人の「この求人に応募する」から、求人ごとの専用エントリーフォームへ進めます。このデザイン検証用プレビューでは受付システムに接続していないため、送信は行われません。</p>
+<script>
+/* ===== 応募受付表記 v1：PRM がローカル／社内LANで配信しているときだけ、
+   実際に受け付けている旨に差し替える（公開プレビューでは書き換えない）。 ===== */
+(function(){try{
+  var h=location.hostname;
+  var local=(h==="localhost"||h==="127.0.0.1"||h==="[::1]"||h==="::1")
+    ||/^10\./.test(h)||/^192\.168\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)||/\.local$/i.test(h);
+  if(!local) return;
+  var el=document.getElementById("jobsApplyNote"); if(!el) return;
+  el.textContent="※ 各求人の「この求人に応募する」から、求人ごとの専用エントリーフォームへ進めます。"
+    +"この検証環境では応募を受け付け、PAL RECRUIT MANAGER の応募者管理に登録されます。";
+}catch(e){}})();
+</script>
     </div>
     <p class="jfil__none" id="jobnone" hidden>現在、この条件で募集中の求人はありません。</p>
 

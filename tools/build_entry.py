@@ -186,10 +186,19 @@ STEPS = '''      <ol class="psteps" aria-label="入力の進み方">
       </ol>
 '''
 
-CONSENT_ROW = '''        <div class="pform__row">
+# ===== 同意文面の版管理 v1 =====
+# 応募者が実際に読んだ同意文面を、版番号つきで記録に残せるようにする。
+# 文面を直すときは必ず CONSENT_VERSION も上げ、PRM 側（public-api.ts の
+# CONSENT_TEXTS）にも同じ版を追加すること。過去の応募の記録は書き換えない。
+CONSENT_VERSION = 'v1'
+CONSENT_BODY = ('ご入力いただいた個人情報は、採用選考およびご連絡の目的にのみ利用します。'
+                'ご本人の同意なく第三者へ提供することはありません。')
+
+CONSENT_ROW = f'''        <div class="pform__row">
           <span class="pform__lab" id="lab-consent">個人情報の取り扱い<span class="pform__req">必須</span></span>
-          <p class="pform__help">ご入力いただいた個人情報は、採用選考およびご連絡の目的にのみ利用します。ご本人の同意なく第三者へ提供することはありません。</p>
+          <p class="pform__help" id="consentBody">{CONSENT_BODY}</p>
           <label class="pform__consent"><input type="checkbox" name="consent" value="true" aria-describedby="err-consent"><span>個人情報の取り扱いに同意します。</span></label>
+          <input type="hidden" name="consent_version" value="{CONSENT_VERSION}">
           <p class="pform__err" id="err-consent"></p>
         </div>
 '''
@@ -222,11 +231,16 @@ def field(name, label, required, itype='text', help_='', autocomplete='', placeh
 HEARD_FROM = ['', 'PAL公式サイト', 'PAL採用サイト', 'Google検索', 'Indeed', 'リクナビ',
               'その他の求人サイト', 'SNS', '社員・知人からの紹介', '人材紹介会社', 'その他']
 
-CATEGORIES = [('', '選択してください'), ('job', '募集職種について'), ('work', '仕事内容について'),
-              ('require', '応募資格・必要な経験について'), ('flow', '選考フローについて'),
-              ('place', '勤務地・働き方について'), ('new_grad', '新卒採用について'),
+# ===== 問い合わせ種別 v1 =====
+# PRM が entry/jobs.json に書き出した種別をそのまま使う。
+# 無いとき（古いデータ）だけ、この既定値にフォールバックする。
+CATEGORIES_FALLBACK = [('', '選択してください'), ('job', '募集職種について'), ('work', '仕事内容について'),
+              ('require', '応募資格・必要な経験について'), ('apply', '応募方法について'),
+              ('flow', '選考フローについて'), ('place', '勤務地・働き方について'),
+              ('conditions', '勤務条件について'), ('new_grad', '新卒採用について'),
               ('career', '中途採用について'), ('visit', '職場見学・会社説明について'),
               ('after', '応募後の確認について'), ('other', 'その他')]
+CATEGORIES = list(CATEGORIES_FALLBACK)
 
 
 def confirm_rows(rows):
@@ -238,6 +252,23 @@ def confirm_rows(rows):
 
 
 # ---------- 1. 求人別エントリーページ ---------------------------------------
+
+# ============================================================
+# ===== 応募受付状態 v1 =====
+# PRM が書き出す entry/jobs.json の accepting / accept_state を見て、
+# 応募を受け付けていない求人にはフォームを作らない。
+#   accepting = True  … 募集中。専用フォームを出す
+#   accepting = False … 募集予定など。受付前の案内と問い合わせ導線だけ出す
+# 古い jobs.json（この項目が無いもの）は、従来どおり全件を募集中として扱う。
+# ============================================================
+
+def accepting(job):
+    return job.get('accepting', True) is not False
+
+
+def accept_state(job):
+    return job.get('accept_state') or ('accepting' if accepting(job) else 'soon')
+
 
 def entry_page(job):
     slug, code = job['slug'], job['job_code']
@@ -265,6 +296,10 @@ def entry_page(job):
                          ('phone', '電話番号'), ('heard_from', 'PALを知ったきっかけ'),
                          ('note', 'その他連絡事項'), ('consent', '個人情報の取り扱い')])
 
+    # ===== 応募受付状態 v1：受付前の求人はフォームを置かない =====
+    if not accepting(job):
+        return entry_notyet_page(job)
+
     desc = (f'株式会社PAL「{title}」（{loc}・{job["employment_label"]}）へのエントリーフォーム。'
             f'お名前・フリガナ・メールアドレス・電話番号のご入力のみで応募できます。'
             f'履歴書・職務経歴書の事前提出は不要です。（redesign試作・非公開）')
@@ -289,6 +324,7 @@ def entry_page(job):
       <dl class="pjob__dl">
         <dt>職種</dt><dd>{E(job['occupation'])}</dd>
         <dt>勤務地</dt><dd>{E(loc)}</dd>
+        {'<dt>所在地</dt><dd>' + E(job['office_address']) + '</dd>' if job.get('office_address') else ''}
         <dt>雇用形態</dt><dd>{E(job['employment_label'])}</dd>
         {'<dt>給与</dt><dd>' + E(job['salary_text']) + '</dd>' if job.get('salary_text') else ''}
       </dl>
@@ -328,9 +364,74 @@ def entry_page(job):
             body + footer(1))
 
 
+
+# ---------- 1b. 受付開始前のエントリーページ ---------------------------------
+# ===== 応募受付状態 v1 =====
+# 募集予定の求人でも、求人詳細やブックマークから entry/<slug>.html に
+# たどり着くことがある。404 にせず、受付前であることと次の導線を示す。
+
+def entry_notyet_page(job):
+    slug, code, title = job['slug'], job['job_code'], job['title']
+    loc = job['work_location']
+    detail = job.get('detail_path') or ''
+    detail_link = (f'      <p class="pjob__more"><a href="../{detail}">この求人の募集要項を見る →</a></p>\n'
+                   if detail else '')
+    desc = (f'株式会社PAL「{title}」（{loc}）は募集予定のため、現在は応募の受付を開始していません。'
+            f'募集開始までは採用に関するお問い合わせからご質問いただけます。（redesign試作・非公開）')
+    body = f'''
+<main id="main">
+<nav class="crumb" aria-label="パンくず"><div class="wrap"><a href="../home.html">採用情報</a><a href="index.html">エントリー</a><span aria-current="page">{E(title)}</span></div></nav>
+
+<section class="phead reveal">
+  <div class="wrap">
+    <p class="slabel">ENTRY</p>
+    <h1 class="ptitle">この求人は<br>募集予定です。</h1>
+    <p class="plead">現在、この求人の応募受付は開始していません。募集開始までの間も、仕事内容や応募資格についてのご質問は受け付けています。</p>
+  </div>
+</section>
+
+<section class="sec sec--tight">
+  <div class="wrap wrap--narrow pentry">
+    <div class="pjob">
+      <p class="pjob__code">求人ID {E(code)}</p>
+      <p class="pjob__t">{E(title)}</p>
+      <dl class="pjob__dl">
+        <dt>職種</dt><dd>{E(job['occupation'])}</dd>
+        <dt>勤務地</dt><dd>{E(loc)}</dd>
+        {'<dt>所在地</dt><dd>' + E(job['office_address']) + '</dd>' if job.get('office_address') else ''}
+        <dt>雇用形態</dt><dd>{E(job['employment_label'])}</dd>
+        <dt>応募受付</dt><dd>受付開始前（募集予定）</dd>
+      </dl>
+{detail_link}    </div>
+
+{PREVIEW_NOTE}
+    <!-- ===== ENTRY NOT-YET v1 START：募集予定の求人。応募フォームは置かない ===== -->
+    <div class="pnote">
+      <b>応募の受付を開始していません</b>
+      この求人は募集予定として掲載しています。受付を開始したタイミングで、このページから応募できるようになります。
+    </div>
+    <div class="pacts" style="margin-top:22px">
+      <a class="btn btn--red btn--lg" href="../contact.html" data-cta="entry-notyet-contact">この求人について質問する</a>
+      <a class="btn btn--ghost btn--lg" href="index.html" data-cta="entry-notyet-list">募集中の求人を見る</a>
+    </div>
+    <!-- ===== ENTRY NOT-YET v1 END ===== -->
+  </div>
+</section>
+</main>
+'''
+    return (head(1, f'【試作・非公開】{title}は募集予定です｜{loc}｜株式会社PAL 採用',
+                 desc, f'../../entry/{slug}/') +
+            header(1, '【試作・非公開】エントリー｜<b>デザイン検証用プレビュー｜本番サイト未反映</b>') +
+            body + footer(1))
+
 # ---------- 2. エントリー一覧 -----------------------------------------------
 
-def entry_index(jobs):
+def entry_index(all_jobs):
+    # ===== 応募受付状態 v1 =====
+    # 一覧に出すのは、実際に応募を受け付けている求人だけ。
+    # 募集予定は「受付開始前」として別枠に出し、フォームへは進ませない。
+    jobs = [j for j in all_jobs if accepting(j)]
+    soon = [j for j in all_jobs if not accepting(j)]
     cats, prefs, emps = [], [], []
     for j in jobs:
         for lst, key in ((cats, 'category_label'), (prefs, 'pref'), (emps, 'employment_label')):
@@ -363,6 +464,30 @@ def entry_index(jobs):
       </li>''')
 
     nl = '\n'
+    # 受付開始前の求人（募集予定）
+    soon_block = ''
+    if soon:
+        soon_cards = nl.join(f'''      <li class="pecard pecard--soon">
+        <p class="pecard__cat">{E(j['category_label'])}｜求人ID {E(j['job_code'])}</p>
+        <h3 class="pecard__t">{E(j['title'])}</h3>
+        <dl class="pecard__dl">
+          <dt>勤務地</dt><dd>{E(j['work_location'])}</dd>
+          <dt>雇用形態</dt><dd>{E(j['employment_label'])}</dd>
+          <dt>応募受付</dt><dd>受付開始前（募集予定）</dd>
+        </dl>
+        <div class="pecard__acts">
+          {'<a class="btn btn--ghost" href="../' + E(j['detail_path']) + '">募集要項を見る →</a>' if j.get('detail_path') else ''}
+        </div>
+      </li>''' for j in soon)
+        soon_block = f'''
+    <!-- ===== ENTRY LIST SOON v1 START：募集予定。応募フォームへは進ませない ===== -->
+    <h2 class="shead" style="margin-top:40px">受付開始前の求人（{len(soon)}件）</h2>
+    <p class="pnote" style="margin-bottom:16px">募集予定として掲載している求人です。応募の受付はまだ開始していません。ご質問は<a href="../contact.html">採用に関するお問い合わせ</a>から承ります。</p>
+    <ul class="pelist">
+{soon_cards}
+    </ul>
+    <!-- ===== ENTRY LIST SOON v1 END ===== -->
+'''
     body = f'''
 <main id="main">
 <nav class="crumb" aria-label="パンくず"><div class="wrap"><a href="../home.html">採用情報</a><span aria-current="page">エントリー</span></div></nav>
@@ -389,6 +514,7 @@ def entry_index(jobs):
     </ul>
     <p class="pnote" id="peEmpty" hidden>条件に合う求人がありませんでした。条件を変えてお試しください。</p>
     <!-- ===== ENTRY LIST v1 END ===== -->
+{soon_block}
 
     <div class="pnote" style="margin-top:34px">
       <b>応募したい求人が決まっていない場合</b>
@@ -580,9 +706,14 @@ def write(rel, content, results):
 
 
 def main():
+    global CATEGORIES
     with open(DATA, encoding='utf-8') as f:
         data = json.load(f)
     jobs = data['jobs']
+    # ===== 問い合わせ種別 v1：PRM の登録内容を優先する =====
+    cats = data.get('inquiry_categories')
+    if cats:
+        CATEGORIES = [('', '選択してください')] + [(c['code'], c['name']) for c in cats]
     results = []
     write('entry/index.html', entry_index(jobs), results)
     for j in jobs:

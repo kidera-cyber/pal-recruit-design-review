@@ -33,6 +33,28 @@ CHECK = '--check' in sys.argv
 JSON_OUT = '--json' in sys.argv
 
 E = html.escape
+
+# ============================================================
+# ===== 応募受付状態 v1 =====
+# PRM が書き出す jobs/jobs-detail.json の accepting を見て、
+# 応募を受け付けていない求人には「応募する」ボタンを出さない。
+# 古いデータ（この項目が無いもの）は従来どおり募集中として扱う。
+# ============================================================
+
+
+def accepting(j):
+    return j.get('accepting', True) is not False
+
+
+def entry_cta(j, p):
+    """NEXT STEP のボタン。p は entry/ までの相対パス（'../../' または '../'）"""
+    if accepting(j):
+        return (f'      <a class="btn btn--red btn--lg" href="{p}entry/{E(j["slug"])}.html" '
+                f'data-cta="job-detail" data-job-slug="{E(j["slug"])}">この求人に応募する</a>')
+    return (f'      <span class="btn btn--ghost btn--lg" aria-disabled="true" '
+            f'data-accept-state="{E(j.get("accept_state", "soon"))}">この求人は募集予定です（受付開始前）</span>\n'
+            f'      <a class="btn btn--red btn--lg" href="{p}contact.html" '
+            f'data-cta="job-detail-notyet">この求人について質問する</a>')
 # 既存ページの書き方に合わせる。HOMEだけ相対HTML、ほかは本番サイトのパス。
 NAV = [('home', 'ホーム', 'HOME'), ('about', 'PALを知る', 'ABOUT'),
        ('work', '仕事を知る', 'WORK'), ('people', '人を知る', 'PEOPLE'),
@@ -254,9 +276,9 @@ def main_openings(j):
     <p class="entry__label en">NEXT STEP</p>
     <h2>{e.get("h2", "")}</h2>
     <p>{e.get("lead", "")}</p>
-    <div class="entry__ctas"><!-- ===== ENTRY CTA v2 START：準備中のボタンを、求人ごとのエントリーページへの導線に差し替え ===== -->
-      <a class="btn btn--red btn--lg" href="../../entry/{E(j["slug"])}.html" data-cta="job-detail" data-job-slug="{E(j["slug"])}">この求人に応募する</a>
-      <!-- ===== ENTRY CTA v2 END ===== --></div>
+    <div class="entry__ctas"><!-- ===== ENTRY CTA v3 START：受付中の求人だけ応募ボタンを出す（募集予定は問い合わせへ） ===== -->
+{entry_cta(j, "../../")}
+      <!-- ===== ENTRY CTA v3 END ===== --></div>
     <p class="entry__sec" style="margin-bottom:6px"><a href="../../contact.html" data-cta="job-detail-contact">応募の前に質問する（採用に関するお問い合わせ）</a></p>
     <p class="entry__sec"><a href="../../jobs.html">ほかの募集中の求人を見る</a></p>
   </div>
@@ -370,9 +392,9 @@ def main_driver(j):
     <p class="entry__label en">NEXT STEP</p>
     <h2>{e.get("h2", "")}</h2>
     <p>{e.get("lead", "")}</p>
-    <div class="entry__ctas"><!-- ===== ENTRY CTA v2 START：準備中のボタンを、求人ごとのエントリーページへの導線に差し替え ===== -->
-      <a class="btn btn--red btn--lg" href="../entry/{E(j["slug"])}.html" data-cta="job-detail" data-job-slug="{E(j["slug"])}">この求人に応募する</a>
-      <!-- ===== ENTRY CTA v2 END ===== --></div>{extra}
+    <div class="entry__ctas"><!-- ===== ENTRY CTA v3 START：受付中の求人だけ応募ボタンを出す（募集予定は問い合わせへ） ===== -->
+{entry_cta(j, "../")}
+      <!-- ===== ENTRY CTA v3 END ===== --></div>{extra}
     <p class="entry__sec" style="margin-bottom:6px"><a href="../contact.html" data-cta="job-detail-contact">応募の前に質問する（採用に関するお問い合わせ）</a></p>{sec2}
   </div>
 </section>
