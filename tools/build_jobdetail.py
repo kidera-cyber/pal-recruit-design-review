@@ -80,6 +80,11 @@ def head(j, depth):
     ld = '\n'.join(
         f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False, separators=(",", ":"))}</script>'
         for x in j.get('jsonld', []))
+    # ===== 構造化データの出力方針 v1 =====
+    # JobPosting を出さなかったときは、意図した動きであることが分かるよう
+    # HTMLコメントで理由を残す（表示はされない）。
+    if j.get('jsonld_note'):
+        ld += (f'\n<!-- JobPosting は出力していません：{E(j["jsonld_note"])} -->')
     return f'''<!DOCTYPE html>
 <html lang="ja">
 <head>
