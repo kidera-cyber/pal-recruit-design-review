@@ -1,0 +1,143 @@
+/* ============================================================
+   ===== PAL CAREER INDEX v1 =====
+   HOME の9職種セクション（#work）専用。すべて .ci から始める。
+   他セクション（FV＝.palfv／相関図＝.xv3）には触れない。
+
+   作りの前提
+     ・既定はスマートフォンと同じ縦積み（9職種の情報がすべて読める状態）。
+       JavaScript が動いたときだけ .ci.is-js で2カラムに切り替える。
+       → JS無効でも9職種の名称・説明・リンクがすべて読める。
+     ・動きは職種の切り替えだけ。150〜260ms に収める。
+   ============================================================ */
+.ci{--ci-ink:#171717;--ci-sub:#62666D;--ci-line:#E0E3E6;--ci-soft:#F7F7F8;
+  --ci-red:#E60012;--ci-edge:#858B92}
+
+/* ---------- ヘッダー ---------- */
+.ci__head{display:grid;gap:22px;align-items:end;
+  padding-bottom:clamp(22px,2.6vw,30px);border-bottom:1px solid var(--ci-line)}
+.ci__headmain{max-width:720px}
+.ci__title{font-size:clamp(24px,3.2vw,40px);margin:0}
+.ci__lead{margin-top:16px;max-width:640px}
+.ci__count{display:flex;align-items:baseline;gap:14px;margin:0;flex-wrap:wrap}
+.ci__countno{font-size:clamp(46px,6vw,78px);font-weight:900;line-height:.86;
+  letter-spacing:-.02em;color:var(--ci-ink)}
+.ci__countlab{font-size:13px;font-weight:700;color:var(--ci-ink);line-height:1.5}
+.ci__countsub{display:block;font-size:10.5px;font-weight:400;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ci-sub)}
+.ci__countjobs{margin-left:auto;font-size:12.5px;color:var(--ci-sub);line-height:1.9}
+.ci__countjobs b{font-size:17px;color:var(--ci-ink);margin:0 2px}
+.ci__countlink{display:block;color:var(--ci-red);text-decoration:underline;font-size:12px}
+.ci__countlink:hover{text-decoration:none}
+
+/* ---------- 一覧（既定＝縦積み・詳細は開いたまま） ---------- */
+.ci__body{margin-top:clamp(18px,2.2vw,26px)}
+.ci__row{display:grid;width:100%;margin:0;padding:17px 2px 16px;border:0;
+  border-bottom:1px solid var(--ci-line);background:none;cursor:pointer;
+  grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+  column-gap:clamp(12px,1.4vw,20px);text-align:left;font:inherit;color:inherit;
+  position:relative;-webkit-appearance:none;appearance:none;
+  transition:background-color .2s ease}
+.ci__row::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;
+  background:var(--ci-red);opacity:0;transition:opacity .2s ease}
+.ci__no{font-size:clamp(14px,1.2vw,17px);font-weight:700;letter-spacing:.04em;
+  color:var(--ci-sub);transition:color .2s ease}
+.ci__names{min-width:0}
+.ci__ja{display:block;font-size:clamp(16.5px,1.42vw,19px);font-weight:800;line-height:1.45;
+  color:var(--ci-ink);letter-spacing:-.005em;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.ci__en{display:block;margin-top:4px;font-size:clamp(11px,1vw,12.5px);letter-spacing:.08em;
+  color:var(--ci-sub)}
+.ci__st{display:inline-flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;
+  color:var(--ci-sub)}
+.ci__st--on{color:var(--ci-ink);font-weight:700}
+.ci__st--soon{color:var(--ci-sub);border:1px solid var(--ci-line);border-radius:2px;
+  padding:2px 7px;font-size:11px}
+.ci__dot{width:6px;height:6px;border-radius:50%;background:var(--ci-red);flex:0 0 auto}
+.ci__arrow{width:14px;height:10px;position:relative;opacity:.3;transition:opacity .2s ease,transform .2s ease}
+.ci__arrow::before{content:"";position:absolute;inset:0;margin:auto;width:8px;height:8px;
+  border-right:1.5px solid var(--ci-ink);border-bottom:1.5px solid var(--ci-ink);
+  transform:rotate(45deg);transform-origin:center}
+.ci__row:hover{background:var(--ci-soft)}
+.ci__row:hover .ci__arrow{opacity:.6}
+.ci__row:focus-visible{outline:2px solid var(--ci-red);outline-offset:-2px}
+.ci__row.is-on::before{opacity:1}
+.ci__row.is-on{background:var(--ci-soft)}
+.ci__row.is-on .ci__no{color:var(--ci-red)}
+.ci__row.is-on .ci__arrow{opacity:1;transform:translateX(3px)}
+
+/* ---------- 詳細 ---------- */
+.ci__detail{padding:6px 2px 30px}
+.ci__dno{margin:0;font-size:clamp(34px,4vw,54px);font-weight:900;line-height:.9;
+  letter-spacing:-.02em;color:var(--ci-line)}
+.ci__art{margin-top:6px;background:#fff;border:1px solid var(--ci-line);border-radius:2px;
+  padding:clamp(8px,1.2vw,16px)}
+.ci__svg{display:block;width:100%;height:auto;aspect-ratio:1.3084;overflow:visible}
+.ci__txt{margin-top:clamp(16px,1.8vw,22px)}
+.ci__den{margin:0;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ci-sub)}
+.ci__dja{margin:7px 0 0;font-size:clamp(20px,2.1vw,27px);font-weight:800;line-height:1.35;
+  color:var(--ci-ink)}
+.ci__one{margin:9px 0 0;font-size:clamp(14px,1.25vw,16px);font-weight:700;
+  color:var(--ci-red);line-height:1.8}
+.ci__lead2{margin:12px 0 0;max-width:620px;font-size:clamp(13.5px,1.15vw,15px);
+  line-height:2;color:var(--ci-ink)}
+.ci__dst{margin:14px 0 0}
+.ci__cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0 0}
+.ci__noapply{font-size:12.5px;color:var(--ci-sub);line-height:1.8}
+
+/* ---------- セクションのまとめ ---------- */
+.ci__foot{margin-top:clamp(20px,2.4vw,30px);padding-top:clamp(16px,1.8vw,22px);
+  border-top:1px solid var(--ci-line);display:grid;gap:12px}
+.ci__note{margin:0;font-size:12.5px;line-height:1.9;color:var(--ci-sub)}
+.ci__footlinks{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0}
+
+/* ============================================================
+   JavaScript があるとき：PCは2カラム、スマートフォンはアコーディオン
+   ============================================================ */
+.ci.is-js .ci__detail{display:none}
+.ci.is-js .ci__detail.is-on{display:block;animation:ci-in .24s ease both}
+@keyframes ci-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+@media (min-width:861px){
+  .ci__head{grid-template-columns:minmax(0,1fr) auto;gap:40px}
+  /* 明示的に9行つくる。行を明示しないと -1 が1行目を指し、
+     右の詳細の高さが1行目（＝01の行）に乗って大きな空白ができる。 */
+  .ci.is-js .ci__body{display:grid;
+    grid-template-columns:minmax(0,42%) minmax(0,58%);
+    grid-template-rows:repeat(9,auto);
+    column-gap:clamp(30px,3.6vw,56px);align-items:start}
+  .ci.is-js .ci__row{grid-column:1}
+  .ci.is-js .ci__detail{grid-column:2;grid-row:1/-1;align-self:start;
+    position:sticky;top:calc(var(--palfv-hdr,72px) + 24px);padding:0 0 10px}
+  .ci.is-js .ci__row:first-of-type{border-top:1px solid var(--ci-line)}
+  .ci__detail{padding-top:0}
+  .ci__dno{line-height:.82}
+}
+
+/* ---------- スマートフォン：アコーディオン ---------- */
+@media (max-width:860px){
+  .ci__head{gap:18px}
+  .ci__count{align-items:center}
+  .ci__countjobs{margin-left:0;width:100%}
+  .ci__row{padding:15px 2px 14px;column-gap:10px;min-height:56px}
+  .ci__ja{font-size:16.5px}
+  .ci__en{font-size:11px}
+  .ci.is-js .ci__row.is-on{border-bottom-color:transparent}
+  /* スマートフォンは開閉なので、向きの紛らわしい矢印ではなく ＋／− で示す */
+  .ci__arrow{width:14px;height:14px;opacity:.55}
+  .ci.is-js .ci__arrow::before{inset:auto;top:50%;left:1px;right:1px;width:auto;height:0;
+    margin:0;border:0;border-top:1.6px solid var(--ci-ink);transform:none}
+  .ci.is-js .ci__arrow::after{content:"";position:absolute;left:50%;top:1px;bottom:1px;
+    width:0;border-left:1.6px solid var(--ci-ink);transition:opacity .2s ease}
+  .ci.is-js .ci__row.is-on .ci__arrow{opacity:1;transform:none}
+  .ci.is-js .ci__row.is-on .ci__arrow::after{opacity:0}
+  .ci__detail{padding:2px 2px 24px;border-bottom:1px solid var(--ci-line)}
+  .ci__dno{font-size:30px}
+  .ci__cta{gap:10px}
+  .ci__cta .btn{width:100%;justify-content:center}
+}
+
+/* ---------- 動きを減らす設定 ---------- */
+@media (prefers-reduced-motion:reduce){
+  .ci *,.ci *::before,.ci *::after{animation:none!important;transition:none!important}
+}
