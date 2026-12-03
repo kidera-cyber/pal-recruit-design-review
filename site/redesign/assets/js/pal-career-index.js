@@ -70,4 +70,48 @@
   window.addEventListener('resize', onResize, { passive: true });
 
   select(rows[0].getAttribute('data-k'), false);
+
+  // 図版（外部SVG）。読み込めなかったら枠ごと隠す。職種名・説明・CTAはHTMLにあるので残る。
+  var imgs = [].slice.call(root.querySelectorAll('.ci__svg'));
+  imgs.forEach(function (im) {
+    im.addEventListener('error', function () {
+      var art = im.parentNode;
+      if (art && art.classList.contains('ci__art')) { art.style.display = 'none'; }
+    });
+  });
+
+  // 図版の先読み。非選択の職種は display:none なので lazy のまま読み込まれない。
+  //   ・この節が画面に近づいたら、手すきの時間に残りを読んでおく
+  //     （ここまで来ない人には読み込ませない）
+  //   ・行に触れた／フォーカスが乗った時点で、その職種の1枚を先に読む
+  //  読み込み済みの図版はブラウザのキャッシュから再利用され、二重には取りに行かない。
+  var warmed = {};
+  function warmOne(im) {
+    if (!im || warmed[im.src]) { return; }
+    warmed[im.src] = 1;
+    var pre = new Image();
+    pre.src = im.src;
+  }
+  function warmAll() { imgs.forEach(warmOne); }
+
+  rows.forEach(function (r) {
+    function hint() { var d = detailOf(r.getAttribute('data-k')); warmOne(d && d.querySelector('.ci__svg')); }
+    r.addEventListener('pointerenter', hint);
+    r.addEventListener('focus', hint);
+    r.addEventListener('touchstart', hint, { passive: true });
+  });
+
+  function idle(fn) {
+    if (window.requestIdleCallback) { window.requestIdleCallback(fn, { timeout: 2500 }); }
+    else { window.setTimeout(fn, 1200); }
+  }
+  function nearby() {
+    if (!window.IntersectionObserver) { idle(warmAll); return; }
+    var io = new IntersectionObserver(function (es) {
+      if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); idle(warmAll); }
+    }, { rootMargin: '600px 0px' });
+    io.observe(root);
+  }
+  if (document.readyState === 'complete') { nearby(); }
+  else { window.addEventListener('load', nearby, { once: true }); }
 })();

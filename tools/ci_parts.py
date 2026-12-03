@@ -385,6 +385,10 @@ def cleancart(x, y):
     for (cx, cy) in ((x + 1.4, y + 1.4), (x + 11.6, y + 1.4),
                      (x + 1.4, y + 6.6), (x + 11.6, y + 6.6)):
         o.append(line((cx, cy, 0), (cx, cy, 1.4), C_EDGE, W_HAIR))
+    for (cx, cy) in ((x + 1.4, y + 7.0), (x + 11.6, y + 7.0)):
+        c = iso(cx, cy, 1.0)
+        o.append(f'<circle cx="{c[0]:.2f}" cy="{c[1]:.2f}" r="1.0" fill="{C_FILL2}" '
+                 f'stroke="{C_EDGE}" stroke-width="{W_HAIR}"/>')
     o.append('</g>')
     return ''.join(o)
 
@@ -426,8 +430,14 @@ def tool_rack(x, y, *, w=30, h=22):
 def wash_station(x, y, *, w=20):
     """洗浄シンクとホースリール。"""
     o = ['<g>']
-    o.append(box(x, y, 0, w, 10, 12, stroke=C_STRUCT, w=W_EDGE, top=C_FILL, left=C_FILL2))
+    for u in (x + 1.4, x + w - 1.4):
+        for v in (y + 1.2, y + 8.8):
+            o.append(line((u, v, 0), (u, v, 8.0), C_EDGE, W_INNER))
+    o.append(box(x, y, 8.0, w, 10, 4, stroke=C_STRUCT, w=W_EDGE, top=C_FILL, left=C_FILL2))
     o.append(plate(x + 1.6, y + 1.6, 12.1, w - 3.2, 6.8, fill=C_FILL2, stroke=C_EDGE, w=W_HAIR))
+    for k in range(2):
+        o.append(line((x + 1.6 + (w - 3.2) * (k + 1) / 3, y + 1.6, 12.1),
+                      (x + 1.6 + (w - 3.2) * (k + 1) / 3, y + 8.4, 12.1), C_HELP, W_HAIR))
     o.append(line((x + 1.6, y + 3.0, 12.1), (x + w - 1.6, y + 3.0, 12.1), C_HELP, W_HAIR))
     # 混合栓
     o.append(line((x + w * .5, y + 2.0, 12), (x + w * .5, y + 2.0, 19), C_EDGE, W_INNER))
@@ -453,9 +463,22 @@ def pressure_washer(x, y):
              f'stroke="{C_EDGE}" stroke-width="{W_HAIR}"/>')
     q = iso(x + 5.8, y + 7, 1.6 + 7.2)
     o.append(f'<circle cx="{q[0]:.2f}" cy="{q[1]:.2f}" r=".7" fill="{RED}"/>')
+    # 前面のパネル（操作部）
+    o.append(poly([(x + 1.4, y + 7, 1.6 + 1.2), (x + 9.6, y + 7, 1.6 + 1.2),
+                   (x + 9.6, y + 7, 1.6 + 4.6), (x + 1.4, y + 7, 1.6 + 4.6)],
+                  fill='#FFFFFF', stroke=C_EDGE, w=W_HAIR))
+    for k in range(2):
+        o.append(line((x + 2.4, y + 7, 1.6 + 2.0 + k * 1.4), (x + 7.2, y + 7, 1.6 + 2.0 + k * 1.4),
+                      C_HELP, W_HAIR))
+    # 押し手
     for s in (x + 1.4, x + 9.6):
         o.append(line((s, y + 1.0, 1.6), (s, y + 1.0, 14.0), C_EDGE, W_INNER))
     o.append(line((x + 1.4, y + 1.0, 14.0), (x + 9.6, y + 1.0, 14.0), C_EDGE, W_INNER))
+    # 車輪
+    for (cx, cy) in ((x + 1.6, y + 6.4), (x + 9.4, y + 6.4)):
+        c = iso(cx, cy, 1.6)
+        o.append(f'<circle cx="{c[0]:.2f}" cy="{c[1]:.2f}" r="1.6" fill="{C_FILL2}" '
+                 f'stroke="{C_EDGE}" stroke-width="{W_HAIR}"/>')
     for (cx, cy) in ((x + 1.4, y + 1.2), (x + 9.6, y + 1.2)):
         o.append(line((cx, cy, 0), (cx, cy, 1.6), C_EDGE, W_HAIR))
     o.append('</g>')
@@ -559,6 +582,14 @@ def sorter(x, y, *, w=13, z=11):
     """仕分けの分岐ユニット。振り分けアーム・分岐ローラー・操作盤。
        赤は操作盤の表示灯だけに使う（アクセントを広げない）。"""
     o = ['<g>']
+    # 機械の本体（搬送面と同じ高さに据える）
+    o.append(box(x, y, z - 4, 17, 2, 4, stroke=C_EDGE, w=W_EDGE,
+                 top=C_FILL, left=C_FILL2, inner=False))
+    o.append(box(x, y + w - 2, z - 4, 17, 2, 4, stroke=C_EDGE, w=W_EDGE,
+                 top=C_FILL, left=C_FILL2, inner=False))
+    for u in (x + 1.4, x + 15.0):
+        for v in (y + 1.0, y + w - 1.0):
+            o.append(line((u, v, 0), (u, v, z - 3.4), C_EDGE, W_INNER))
     o.append(plate(x, y, z, 17, w, fill=C_FILL, stroke=C_EDGE, w=W_EDGE))
     for i in range(4):
         o.append(line((x + 1.5 + i * 4.4, y + 1, z), (x + 1.5 + i * 4.4, y + w - 1, z),

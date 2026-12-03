@@ -1,17 +1,22 @@
 # -*- coding: utf-8 -*-
 """
-===== CAREER INDEX：9職種の図版 v2 =====
+===== CAREER INDEX：9職種の図版 v3 =====
 
 FV背景・CROSSOVER相関図と同じ30度アイソメトリック投影、同じ線の階層で描く。
-9枚は共通の視点・共通の縮尺で、同じ広さ（126 × 82 単位）の区画に収める。
 
-共通の骨格（9枚を一つのシリーズに見せるため）
-  入隅 … 奥の壁と左手の壁。職種によって壁の表情を変える（工場／衛生区画／執務室）
-  奥   … その職種が見ている情報面。壁に貼るので、掲示板が林立する絵にならない
-  中   … その職種が扱う設備・什器
-  手前 … 人と、その人がいま何をしているか
+9枚で揃えるもの（シリーズとして成立させるため）
+  視点・縮尺・線の太さ・グレーの濃度・赤の使い方・人物の描き方・表示サイズ
 
-描き分けの原則
+9枚で変えるもの（職種を見分けられるようにするため）
+  空間構成（壁の有無と位置／屋内か屋外か）
+  主役（その職種がいちばん長く向き合っているもの）
+  人物の作業内容と服装（ヘルメット／衛生帽／ジャケット／反射ベスト）
+  情報密度と構図
+
+v2 では9枚すべてに「奥の壁＋左手の壁」の入隅を置いたため、
+どの職種も同じ箱庭に見えていた。v3 ではその共通の箱をやめ、
+床（126 × 82 単位）だけを共通にして、囲いは職種ごとに必要な分だけ置く。
+
   ・その職種が実際に見ているもの（設備・什器・画面の中身）を置く
   ・9枚で同じ画面・同じ机にしない
   ・文字は図版に入れない（職種名・説明文はHTMLテキストが持つ）
@@ -36,315 +41,386 @@ from ci_parts import (backwall, sidewall, window, wall_panel, board,
                       c_matrix, c_sched, c_tree, c_notes, c_code, c_flow,
                       callout, link, route, floor_mark)
 
-W, D = 126, 82          # 9枚に共通する区画の広さ
+W, D = 126, 82          # 9枚に共通する床の広さ（＝共通の縮尺）
+HEAD_ROOM = 40          # 9枚に共通する上方の余地。図版の枠はこれで決める
 
 
-def _room(kind='office', h=34, side=56, step=21):
-    """床と、奥・左手の壁。9枚で共通の入隅をつくる。"""
+def _p(x, y, **kw):
+    """この節の人物。近くで見る図版なので、脚の間隔・首・肩まで描き足す。"""
+    kw.setdefault('detail', True)
+    return person(x, y, **kw)
+
+
+def _floor(step=21):
+    """床。9枚で唯一の共通要素。囲いは職種ごとに必要な分だけ置く。"""
     return (plate(0, 0, 0, W, D, fill='#FDFDFE', stroke=C_HELP, w=W_HAIR)
-            + grid_floor(0, 0, W, D, step=step)
-            + backwall(0, 0, W, h, kind=kind)
-            + sidewall(0, 0, side, h, kind=kind))
+            + grid_floor(0, 0, W, D, step=step))
+
+
+def _sheet(x, y, z, w, d, *, rows=4, cols=4, red=None):
+    """机・床に広げた図面。枠と方眼、必要なら赤の動線。"""
+    o = [plate(x, y, z, w, d, fill=C_FILL2, stroke=C_EDGE, w=W_HAIR)]
+    for k in range(1, rows):
+        yy = y + d * k / rows
+        o.append(line((x + 1.5, yy, z + .05), (x + w - 1.5, yy, z + .05), C_HELP, W_HAIR))
+    for k in range(1, cols):
+        xx = x + w * k / cols
+        o.append(line((xx, y + 1.5, z + .05), (xx, y + d - 1.5, z + .05), C_HELP, W_HAIR))
+    if red:
+        o.append(path3([(px, py, z + .1) for px, py in red], RED, W_HAIR, dash='3 2'))
+    return ''.join(o)
 
 
 # ================================================================== 01
 def s_bpo():
-    """物流センター運営：保管から出荷までを回しながら、運営そのものを改善していく。"""
-    o = [_room('plant', h=34, side=58)]
-    o.append(wall_panel(80, 0, 12, 40, 19, c_sched(4)))           # 当日の計画と進み
+    """物流センター運営：保管から出荷までを回しながら、運営そのものを改善していく。
 
-    # --- 保管 ---
-    o.append(rack(8, 4, bays=3, levels=3, bw=22, depth=10, lh=10))
+       空間：壁を描かず、保管ラックそのものを背景にする（広い倉庫）。
+       主役：中央を横切る仕分けライン。手前は出荷待ちのヤード。"""
+    o = [_floor()]
 
-    # --- 搬送：保管と仕分けをつなぐ走行路 ---
-    o.append(route([(6, 24), (124, 24)], dash='7 5'))
-    o.append(agv(18, 17, axis='x', load=True))
+    # --- 奥：保管エリア。格子のラックが背景をつくる ---
+    o.append(rack(2, 1, bays=4, levels=2, bw=26, depth=11, lh=11))
+    o.append(kiosk(112, 2, h=17, w=12, inner=c_sched(3)))
 
-    # --- 仕分け：投入 → 分岐 → シュート → カゴ車 ---
-    o.append(conveyor(6, 36, 72, axis='x', w=13, z=12))
-    for u in (11, 19, 38, 64):
-        o.append(case_box(u, 39.6, 12.4, s=6.6, h=4.8))
-    o.append(sorter(44, 36, w=13))
-    o.append(chute(46, 49, 14, w=11, z=12, drop=5))
-    o.append(rollcage(45, 64))
+    # --- 走行路：保管と仕分けをつなぐ ---
+    o.append(route([(2, 20), (124, 20)], dash='7 5'))
+    o.append(agv(30, 16, axis='x', load=True))
+    o.append(rollcage(94, 14))
+    o.append(_p(88, 16, h=21, facing='x', pose='push', wear='vis'))
 
-    # --- 検品・梱包 ---
-    o.append(worktable(82, 46, w=34, d=14, h=12))
-    o.append(crate_stack(86, 49, 12, n=2))
+    # --- 主役：投入 → 分岐 → シュート → カゴ車 ---
+    o.append(conveyor(4, 28, 104, axis='x', w=14, z=13))
+    for u in (8, 16, 26, 78, 92, 100):
+        o.append(case_box(u, 31.6, 13.4, s=6.8, h=4.8))
+    o.append(sorter(58, 28, w=14, z=13))
+    o.append(_p(44, 44, h=21, facing='y', pose='scan', wear='vis'))
 
-    # --- 出荷待ちヤード ---
-    o.append(floor_mark(2, 56, 46, 24))
-    o.append(pallet_stack(4, 58, n=3, w=18, d=13))
-    o.append(pallet_stack(25, 58, n=2, w=18, d=13))
+    # --- 仕分け先：シュートからカゴ車へ ---
+    o.append(chute(60, 42, 14, w=12, z=13, drop=5))
+    o.append(rollcage(59, 58))
+    o.append(rollcage(76, 56))
 
-    # --- 人：仕分け・検品・運営の判断 ---
-    o.append(person(66, 56, h=21, facing='x', pose='point'))
-    o.append(person(92, 68, h=21, facing='y', pose='scan'))
-    o.append(rollcage(108, 66))
-    o.append(person(58, 74, h=22, facing='x', pose='tablet'))
-    o.append(link((58, 74, 18), (100, 1, 20), lift=14, dash='3 3'))
+    # --- 手前右：検品・梱包 ---
+    o.append(worktable(84, 60, w=32, d=14, h=12))
+    o.append(crate_stack(88, 63, 12, n=2))
+    o.append(_p(108, 64, h=21, facing='y', pose='carry', wear='vis'))
+
+    # --- 手前左：出荷待ちヤード ---
+    o.append(floor_mark(2, 54, 50, 26))
+    o.append(pallet_stack(4, 56, n=3, w=18, d=13))
+    o.append(pallet_stack(26, 56, n=2, w=18, d=13))
+    o.append(crate_stack(8, 72, 0, n=3, s=8.0, h=4.8))
+    o.append(rollcage(30, 72))
+
+    # --- 運営を見る：当日の進みと、現場の状況を突き合わせる ---
+    o.append(_p(62, 74, h=22, facing='x', pose='clipboard', wear='vis'))
+    o.append(link((62, 74, 18), (112, 6, 26), lift=16, dash='3 3'))
     return ''.join(o)
 
 
 # ================================================================== 02
 def s_clean():
-    """衛生清掃：食品の製造ラインを洗浄し、計画と運用で複数の現場を支える。"""
-    o = [_room('clean', h=32, side=54)]
-    o.append(tool_rack(6, 0.8, w=30, h=22))                       # 用具は区分して掛ける
-    o.append(wash_station(42, 2, w=20))
-    o.append(strip_curtain(68, 0.5, 18, z=24))                    # 衛生区画の出入口
-    o.append(wall_panel(90, 0, 10, 32, 19, c_rows(6)))            # 清掃の計画と手順
+    """衛生清掃：食品の製造ラインを洗浄し、計画と運用で複数の現場を支える。
 
-    # --- 食品の製造ライン（フードつき）と排水 ---
-    o.append(foodline(8, 18, 70, w=14, z=13, hood=True, machine=38))
-    o.append(drain(6, 38, 114, axis='x', w=4))
+       空間：衛生区画。奥の壁は低く、側壁は置かない。
+       主役：フードつきの製造ラインそのもの。"""
+    o = [_floor()]
+    o.append(backwall(0, 0, W, 24, kind='clean', ribs=9))
+    o.append(tool_rack(6, 1, w=30, h=20))                          # 用具は区分して掛ける
+    o.append(wall_panel(44, 0, 7, 26, 14, c_rows(4)))              # 清掃の手順と計画
+    o.append(strip_curtain(84, 0.5, 20, z=23))                     # 衛生区画の出入口
 
-    # --- 洗浄 ---
-    o.append(floor_mark(40, 46, 48, 26))
-    o.append(table(48, 50, w=34, d=14, h=12))
-    o.append(crate_stack(52, 53, 12, n=2, s=7.0, h=4.6))
-    o.append(pressure_washer(14, 52))
-    o.append(person(30, 52, h=21, facing='x', pose='point'))
-    o.append(hose((20, 55, 13), (35.2, 53.4, 14.0), sag=7.0))
-    o.append(spray((36.6, 53.4, 13.6), (48, 53.0, 9.0)))
+    # --- 主役：食品の製造ライン（上部フード・充填機）と床の排水溝 ---
+    o.append(foodline(6, 20, 96, w=16, z=13, hood=True, machine=50))
+    o.append(drain(2, 44, 122, axis='x', w=4.2))
+
+    # --- 洗浄：高圧洗浄機からホースを引き、ラインの足元と床を洗う ---
+    o.append(floor_mark(8, 48, 66, 30))
+    o.append(pressure_washer(66, 54))
+    o.append(hose((68, 57, 10), (46.4, 52.5, 12.5), sag=7.0))
+    o.append(_p(44, 54, h=21, facing='y', pose='wand', wear='cap', flip=True))
+    o.append(spray((44, 43.3, 5.7), (44, 36.0, 2.2)))
+
+    # --- もう一人：ラインの上面をブラシとホースで洗う ---
+    o.append(_p(84, 40, h=21, facing='y', pose='wand', wear='cap', flip=True))
+    o.append(spray((84, 29.3, 5.7), (84, 22.0, 6.5)))
+    o.append(hose((70, 57, 10), (86.4, 38.5, 12.5), sag=6.0))
+
+    # --- 洗浄設備と、片付け ---
+    o.append(wash_station(98, 52, w=22))
+    o.append(crate_stack(14, 52, 0, n=3, s=8.0, h=4.8))
     o.append(cleancart(4, 62))
-    o.append(crate_stack(24, 70, 0, n=3, s=8.0, h=4.8))
+    o.append(cleancart(60, 70))
 
     # --- 計画を見ながら、複数の現場の段取りを決める ---
-    o.append(person(94, 56, h=21, facing='x', pose='tablet'))
-    o.append(cleancart(102, 68))
-    o.append(route([(10, 78), (120, 78)], dash='5 6'))
+    o.append(_p(26, 70, h=21, facing='x', pose='clipboard', wear='cap'))
+    o.append(_p(92, 72, h=21, facing='x', pose='carry', wear='cap'))
     return ''.join(o)
 
 
 # ================================================================== 03
 def s_fde():
-    """FDE：現場に入って設備と作業を観察し、課題を技術の要件へ翻訳する。"""
-    o = [_room('plant', h=30, side=50)]
-    o.append(wall_panel(84, 0, 9, 38, 18, c_plan()))               # 整理した結果＝設計
+    """FDE：現場に入って設備と作業を観察し、課題を技術の要件へ翻訳する。
 
-    # --- 現場：L字に組んだ搬送ラインと、その制御 ---
-    o.append(conveyor(8, 6, 64, axis='x', w=13, z=12))
-    for u in (12, 20, 44, 60):
-        o.append(case_box(u, 9.6, 12.4, s=6.6, h=4.8))
-    o.append(sensor_gate(34, 6, w=13, z=23))
-    o.append(conveyor(58, 19, 34, axis='y', w=12, z=12))
-    o.append(case_box(60, 28, 12.4, s=6.4, h=4.6))
-    o.append(control_panel(78, 5, w=12, d=6, h=25))
-    o.append(rollcage(56, 56))
+       空間：壁も保管ラックも描かない（01 物流センター運営との描き分け）。
+       主役：設備を観察して拾い出した注目点と、それを技術の要件に変える作業。
+       設備は「観察の対象」として奥に置き、手前は要件を起こす場にする。"""
+    o = [_floor()]
 
-    # --- 搬送ロボットの走行と、現場の作業者 ---
-    o.append(route([(6, 38), (46, 38), (46, 70)], dash='7 5'))
-    o.append(agv(14, 32, axis='x', load=True))
-    o.append(person(44, 24, h=21, facing='y', pose='stand'))
+    # --- 奥：観察の対象になる設備（搬送・検査・制御） ---
+    o.append(conveyor(14, 10, 76, axis='x', w=14, z=13))
+    for u in (18, 26, 36, 70, 80):
+        o.append(case_box(u, 13.6, 13.4, s=6.8, h=4.8))
+    o.append(sensor_gate(48, 10, w=14, z=25))
+    o.append(control_panel(100, 8, w=13, d=7, h=27))
+    o.append(_p(108, 26, h=21, facing='y', pose='reach', wear='vis', flip=True))
+    o.append(conveyor(76, 26, 26, axis='y', w=13, z=13))
+    o.append(case_box(78, 34, 13.4, s=6.6, h=4.6))
+    o.append(rollcage(96, 54))
 
-    # --- 観察：気づいた点を丸で囲み、引き出す ---
-    o.append(callout(34, 12.5, 25, r=8.5, to=(0, -17)))
-    o.append(callout(84, 11, 22, r=8.0, to=(13, -13)))
-    o.append(callout(20, 38, 7, r=8.0, to=(-15, -13)))
+    # --- 搬送ロボットの走行（床の動線も観察の対象） ---
+    o.append(route([(4, 36), (56, 36), (56, 74)], dash='7 5'))
+    o.append(agv(18, 30, axis='x', load=True))
 
-    # --- FDE：現場で課題を整理し、技術側へ渡す ---
-    o.append(person(26, 58, h=23, facing='x', pose='tablet'))
-    o.append(crate_stack(6, 66, 0, n=3, s=8.0, h=4.8))
-    o.append(kiosk(70, 58, h=16, w=11, inner=c_flow(n=3)))
-    o.append(table(86, 58, w=34, d=16, h=12))
-    o.append(laptop(92, 64, 12.2))
-    o.append(link((82, 10, 26), (31, 60, 17), lift=18, color=C_HELP, w=.6))
-    o.append(link((31, 60, 17), (74, 58, 22), lift=14, color=RED, w=.6, dash='4 3'))
+    # --- 観察：気づいた点を丸で囲み、引き出す（設計図の作法） ---
+    o.append(callout(48, 17, 29, r=11.0, to=(0, -20)))
+    o.append(callout(100, 15, 24, r=10.0, to=(16, -14)))
+    o.append(callout(22, 36, 8, r=10.0, to=(-18, -14)))
+
+    # --- 手前：現場で拾ったことを、その場で要件に起こす ---
+    o.append(_p(32, 58, h=24, facing='x', pose='tablet', wear='vis'))
+    o.append(crate_stack(6, 62, 0, n=3, s=8.0, h=4.8))
+    o.append(table(60, 58, w=42, d=20, h=12))
+    o.append(_sheet(66, 62, 12.2, 26, 13, rows=3, cols=4,
+                    red=[(69, 73), (87, 73), (87, 65)]))
+    o.append(laptop(94, 62, 12.2))
+    o.append(_p(78, 78, h=23, facing='y', pose='sit_talk', wear='vis', flip=True))
+    o.append(kiosk(110, 60, h=17, w=12, inner=c_flow(n=3)))
+
+    # --- 現場 → FDE → 技術の要件 ---
+    o.append(link((104, 12, 28), (37, 60, 18), lift=22, color=C_HELP, w=.6))
+    o.append(link((37, 60, 18), (112, 60, 23), lift=18, color=RED, w=.6, dash='4 3'))
     return ''.join(o)
 
 
 # ================================================================== 04
 def s_system():
-    """システム・プロダクト開発：物流現場で使われる仕組みを設計し、使われる状態まで見る。"""
-    o = [_room('office', h=38, side=52)]
-    o.append(window(0, 10, 30, z=14, h=15))
-    o.append(wall_panel(6, 0, 9, 50, 27, c_plan()))                # 設計対象の平面と経路
-    o.append(wall_panel(60, 0, 11, 30, 23, c_flow()))              # 画面と処理の流れ
-    o.append(wall_panel(94, 0, 13, 28, 19, c_bars(5)))             # 稼働の様子
-    o.append(server_rack(100, 26))
-    o.append(server_rack(113, 26))
+    """システム・プロダクト開発：物流現場で使われる仕組みを設計し、使われる状態まで見る。
 
-    # --- 設計・実装・検証 ---
-    o.append(person(20, 28, h=22, facing='y', pose='sit'))
-    o.append(desk(6, 36, w=44, d=18, h=12,
+       空間：執務室。壁は右奥の一面だけ。
+       主役：開発の机（画面の中身まで描く）。手前右に、つくったものが使われている現場。"""
+    o = [_floor()]
+    o.append(backwall(44, 0, 82, 40, kind='office', ribs=5))
+    o.append(wall_panel(50, 0, 13, 42, 24, c_plan()))              # 設計対象の平面と経路
+    o.append(wall_panel(100, 0, 16, 20, 15, c_bars(5)))            # 稼働の様子
+    o.append(server_rack(102, 24))
+    o.append(server_rack(115, 24))
+
+    # --- 主役：設計・実装・検証の机 ---
+    o.append(_p(14, 22, h=22, facing='y', pose='sit', wear='suit'))
+    o.append(_p(34, 22, h=22, facing='y', pose='sit_talk', wear='suit'))
+    o.append(desk(2, 30, w=48, d=18, h=12,
                   screens=(c_plan(route=False, dock=False), c_code(), c_line())))
-    o.append(person(64, 32, h=22, facing='y', pose='sit'))
-    o.append(desk(52, 40, w=34, d=18, h=12, screens=(c_code(), c_flow(n=3))))
-
-    # --- 手前左：二人で確かめる ---
-    o.append(table(6, 62, w=30, d=15, h=12))
-    o.append(laptop(10, 68, 12.2))
-    o.append(laptop(24, 68, 12.2))
+    o.append(_p(14, 54, h=22, facing='y', pose='sit', wear='suit'))
+    o.append(desk(2, 62, w=38, d=18, h=12, screens=(c_code(), c_flow(n=3))))
+    o.append(cabinet(2, 2, w=13, d=9, h=24, shelves=3, doors=True))
 
     # --- つくったものが、現場で使われている ---
-    o.append(floor_mark(52, 60, 62, 20))
-    o.append(kiosk(58, 64, h=16, w=12, inner=c_plan(route=True, dock=False)))
-    o.append(person(82, 64, h=21, facing='x', pose='scan'))
-    o.append(rollcage(96, 62))
-    o.append(link((30, 1, 32), (64, 64, 24), lift=20, color=RED, w=.6, dash='4 3'))
+    o.append(floor_mark(58, 54, 62, 26))
+    o.append(kiosk(64, 58, h=17, w=13, inner=c_plan(route=True, dock=False)))
+    o.append(_p(88, 60, h=21, facing='x', pose='scan', wear='vis'))
+    o.append(rollcage(104, 58))
+    o.append(crate_stack(104, 72, 0, n=2, s=8.0, h=4.8))
+    o.append(link((72, 1, 34), (70, 58, 25), lift=22, color=RED, w=.6, dash='4 3'))
     return ''.join(o)
 
 
 # ================================================================== 05
 def s_dts():
-    """配送・運行：バースでの積み込みと、安全・品質・時間を守る運行の組み立て。"""
-    o = [plate(0, 0, 0, W, D, fill='#FDFDFE', stroke=C_HELP, w=W_HAIR),
-         grid_floor(0, 0, W, D, step=21)]
+    """配送・運行：バースでの積み込みと、安全・品質・時間を守る運行の組み立て。
+
+       空間：屋外の構内。囲いは右奥の運行事務所だけ。
+       主役：2台の車両とバース。"""
+    o = [_floor()]
 
     # --- バースに後退してくる車と、積み込み中のバース ---
     o.append(truck(34, -30, axis='y', length=36, cab=12, h=20, detail=True))
     o.append(dock(2, 8, bays=2, bw=30, depth=14, h=12))
-    o.append(backwall(74, 0, 52, 28, kind='office'))               # 運行事務所の壁
+    o.append(backwall(74, 0, 52, 28, kind='office', ribs=4))       # 運行事務所
     o.append(wall_panel(78, 0, 8, 40, 18, c_sched(4)))             # 配車と運行の予定
 
     # --- 積み込み：カゴ車をバースへ送る ---
     o.append(floor_mark(2, 28, 52, 18))
     o.append(rollcage(6, 30))
     o.append(rollcage(22, 30))
-    o.append(rollcage(38, 30))
-    o.append(person(14, 44, h=21, facing='x', pose='point'))
-    o.append(person(34, 46, h=21, facing='y', pose='scan'))
+    o.append(_p(16, 44, h=21, facing='x', pose='push', wear='vis'))
+    o.append(rollcage(22, 42))
+    o.append(_p(40, 34, h=21, facing='y', pose='scan', wear='vis'))
     o.append(pallet_stack(2, 58, n=2, w=18, d=13))
-    o.append(rollcage(24, 62))
-    o.append(rollcage(42, 64))
+    o.append(rollcage(26, 62))
+    o.append(crate_stack(44, 64, 0, n=3, s=8.0, h=4.8))
 
-    # --- 構内の走行路と、出ていく車 ---
+    # --- 構内の走行路と、出ていく車。運行を組む人 ---
     o.append(route([(2, 52), (124, 52)], dash='9 6'))
     o.append(line((2, 56, .3), (124, 56, .3), C_HELP, W_HAIR, dash='4 7'))
-    o.append(person(74, 38, h=21, facing='x', pose='tablet'))
+    o.append(_p(76, 38, h=21, facing='x', pose='clipboard', wear='vis'))
     o.append(truck(66, 58, axis='x', length=56, cab=18, h=20, detail=True))
     return ''.join(o)
 
 
 # ================================================================== 06
 def s_sales():
-    """営業・事業開発：顧客の要望の裏にある物流課題を、現場の図面から探す。"""
-    o = [_room('office', h=34, side=50)]
-    o.append(window(0, 8, 28, z=13, h=14))
-    o.append(wall_panel(8, 0, 11, 30, 21, c_notes(6)))             # 聞き取った課題
-    o.append(wall_panel(42, 0, 11, 34, 21, c_plan()))              # 現場のレイアウト
-    o.append(wall_panel(80, 0, 11, 28, 21, c_bars(4)))             # 改善の見立て
-    o.append(cabinet(112, 6, w=13, d=9, h=24, shelves=3, doors=True))
+    """営業・事業開発：顧客の要望の裏にある物流課題を、現場の図面から探す。
 
-    # --- 商談：現場の図面を挟んで向き合う ---
-    o.append(person(32, 24, h=22, facing='y', pose='sit'))
-    o.append(person(52, 24, h=22, facing='y', pose='sit'))
-    o.append(table(22, 32, w=52, d=24, h=12, skirt=True))
-    o.append(plate(38, 37, 12.2, 22, 15, fill=C_FILL2, stroke=C_EDGE, w=W_HAIR))
-    for k in range(4):
-        o.append(line((40, 39 + k * 3.2, 12.3), (58, 39 + k * 3.2, 12.3), C_HELP, W_HAIR))
-    for k in range(3):
-        o.append(line((42 + k * 6, 39, 12.3), (42 + k * 6, 48.2, 12.3), C_HELP, W_HAIR))
-    o.append(laptop(26, 40, 12.2))
-    o.append(laptop(64, 40, 12.2))
-    o.append(person(34, 64, h=22, facing='y', pose='sit', flip=True))
-    o.append(person(56, 64, h=22, facing='x', pose='point'))
+       空間：打ち合わせの場。壁は左奥の一面だけ、右奥はガラスの間仕切り。
+       主役：大判の現場レイアウト図を広げた商談テーブル。"""
+    o = [_floor()]
+    o.append(backwall(0, 0, 74, 32, kind='office', ribs=4))
+    o.append(wall_panel(6, 0, 11, 28, 18, c_plan()))               # 現場のレイアウト
+    o.append(wall_panel(40, 0, 11, 26, 18, c_bars(4)))             # 改善の見立て
+    o.append(partition(80, 2, 44, axis='x', h=21, glass=True))     # 右奥はガラスの間仕切り
+    o.append(cabinet(108, 6, w=13, d=9, h=22, shelves=3, doors=True))
 
-    # --- 手前：床に広げた大判の現場図面 ---
-    o.append(plate(84, 52, .25, 36, 24, fill=C_FILL2, stroke=C_EDGE, w=W_HAIR))
+    # --- 主役：商談テーブルと、その上に広げた大判のレイアウト図 ---
+    o.append(table(24, 34, w=66, d=30, h=12, skirt=True))
+    o.append(_sheet(34, 39, 12.2, 42, 20, rows=4, cols=5,
+                    red=[(37, 57), (71, 57), (71, 43), (54, 43)]))
+    #   図面の上の、棚の並びと搬送の位置
     for k in range(4):
-        o.append(line((86, 56 + k * 5, .3), (118, 56 + k * 5, .3), C_HELP, W_HAIR))
-    for k in range(4):
-        o.append(line((88 + k * 8, 54, .3), (88 + k * 8, 74, .3), C_HELP, W_HAIR))
-    o.append(path3([(88, 72, .35), (114, 72, .35), (114, 58, .35)], RED, W_HAIR, dash='3 2'))
-    o.append(person(90, 44, h=22, facing='y', pose='point'))
-    o.append(cabinet(6, 58, w=13, d=9, h=20, shelves=3))
+        o.append(box(38 + k * 9, 41.5, 12.25, 6.0, 5.0, .25,
+                     stroke=C_EDGE, w=W_HAIR, top=C_FILL, left=C_FILL2, inner=False))
+    o.append(laptop(27, 44, 12.2))
+    o.append(laptop(80, 44, 12.2))
+
+    # --- 顧客と、PAL。図面を挟んで向き合う ---
+    o.append(_p(38, 26, h=22, facing='y', pose='sit', wear='suit'))
+    o.append(_p(60, 26, h=22, facing='y', pose='sit', wear='suit'))
+    o.append(_p(42, 72, h=22, facing='y', pose='sit_talk', wear='suit', flip=True))
+    o.append(_p(66, 72, h=22, facing='y', pose='sit', wear='suit', flip=True))
+
+    # --- 現場のレイアウトを指しながら説明する ---
+    o.append(_p(12, 44, h=22, facing='x', pose='point', wear='suit'))
+    o.append(link((14, 44, 20), (20, 1, 24), lift=12, color=C_HELP, w=.55))
+
+    # --- 手前：持ち込んだ資料と、次の提案のための記録 ---
+    o.append(table(10, 62, w=30, d=15, h=12))
+    o.append(_sheet(14, 66, 12.2, 20, 8, rows=2, cols=3))
+    o.append(laptop(34, 66, 12.2))
+    o.append(_p(26, 78, h=22, facing='y', pose='clipboard', wear='suit', flip=True))
+    o.append(cabinet(96, 62, w=13, d=9, h=20, shelves=3))
+    o.append(crate_stack(112, 70, 0, n=2, s=8.0, h=4.8))
     return ''.join(o)
 
 
 # ================================================================== 07
 def s_mkt():
-    """マーケティング：Webとコンテンツをつくり、反応を見て、新しい接点につなげる。"""
-    o = [_room('office', h=36, side=52)]
-    o.append(window(0, 10, 28, z=14, h=14))
-    o.append(wall_panel(8, 0, 7, 48, 28, c_wire(cards=3)))         # 制作中のページ
-    o.append(wall_panel(60, 0, 10, 28, 23, c_line()))              # 反応の推移
-    o.append(wall_panel(92, 0, 12, 30, 21, c_funnel()))            # 接点から商談まで
+    """マーケティング：Webとコンテンツをつくり、反応を見て、新しい接点につなげる。
 
-    # --- 制作 ---
-    o.append(person(20, 32, h=22, facing='y', pose='sit'))
-    o.append(desk(6, 40, w=42, d=18, h=12, pen=True,
-                  screens=(c_wire(cards=2), c_line())))
-    o.append(person(54, 44, h=22, facing='x', pose='point'))
-    o.append(cabinet(6, 64, w=13, d=9, h=20, shelves=3))
-    o.append(crate_stack(24, 68, 0, n=2, s=8.0, h=4.6))
+       空間：制作の場。壁は描かず、自立の大型ボードで奥をつくる。
+       主役：画面の中身まで描いた制作デスク。"""
+    o = [_floor()]
+    o.append(partition(0, 6, 58, axis='x', h=20, glass=True))      # 執務室のガラス間仕切り
+    o.append(board(68, 6, 13, 44, 26, c_wire(cards=3), span=32))   # 制作中のページ
+    o.append(cabinet(108, 4, w=13, d=9, h=22, shelves=3))
 
-    # --- 手前：つくったものが届く先 ---
-    o.append(floor_mark(56, 56, 64, 24))
-    o.append(kiosk(62, 62, h=15, w=13, inner=c_wire(cards=2)))
-    o.append(table(86, 58, w=32, d=16, h=12))
-    o.append(laptop(90, 64, 12.2))
-    o.append(plate(104, 62, 12.2, 11, 8, fill=C_FILL, stroke=C_EDGE, w=W_HAIR))
-    for k in range(3):
-        o.append(line((105.4, 63.6 + k * 1.9, 12.3), (112.6 - k * 1.6, 63.6 + k * 1.9, 12.3),
-                      C_HELP, W_HAIR))
-    o.append(link((30, 1, 30), (68, 62, 22), lift=20, color=RED, w=.6, dash='4 3'))
-    o.append(link((68, 62, 22), (100, 58, 18), lift=10, color=C_HELP, w=.55))
+    # --- 主役：制作デスク（ワイヤーフレーム・推移・ファネル） ---
+    o.append(_p(16, 22, h=22, facing='y', pose='sit', wear='suit'))
+    o.append(_p(38, 22, h=22, facing='y', pose='sit_talk', wear='suit'))
+    o.append(desk(4, 30, w=50, d=20, h=12, pen=True,
+                  screens=(c_wire(cards=2), c_line(), c_funnel())))
+    o.append(cabinet(4, 2, w=13, d=9, h=22, shelves=3))
+
+    # --- つくったものが届く先（接点） ---
+    o.append(floor_mark(58, 50, 62, 28))
+    o.append(kiosk(64, 56, h=16, w=13, inner=c_wire(cards=2)))
+    o.append(table(88, 56, w=32, d=16, h=12))
+    o.append(laptop(92, 62, 12.2))
+    o.append(_sheet(106, 60, 12.2, 11, 8, rows=3, cols=2))
+    o.append(_p(80, 72, h=22, facing='x', pose='talk', wear='suit'))
+
+    # --- 反応を見て、つくり直す ---
+    o.append(crate_stack(10, 60, 0, n=2, s=8.0, h=4.6))
+    o.append(table(22, 62, w=30, d=15, h=12))
+    o.append(_sheet(26, 66, 12.2, 20, 8, rows=2, cols=3))
+    o.append(_p(38, 78, h=22, facing='y', pose='clipboard', wear='suit', flip=True))
+    o.append(link((60, 7, 34), (70, 56, 23), lift=18, color=RED, w=.6, dash='4 3'))
+    o.append(link((70, 56, 23), (94, 56, 18), lift=10, color=C_HELP, w=.55))
     return ''.join(o)
 
 
 # ================================================================== 08
 def s_staffing():
-    """人材派遣営業：現場の人員課題に向き合い、配置と仕組みの活用まで提案する。"""
-    o = [_room('plant', h=34, side=48)]
-    o.append(wall_panel(86, 0, 12, 36, 18, c_bars(5)))             # 作業の見える化
+    """人材派遣営業：現場の人員課題に向き合い、配置と仕組みの活用まで提案する。
 
-    # --- 配置先の物流現場 ---
-    o.append(conveyor(54, 4, 66, axis='x', w=12, z=12))
-    for u in (58, 66, 90, 104):
-        o.append(case_box(u, 6.6, 12.4, s=6.4, h=4.6))
-    o.append(rack(54, 20, bays=2, levels=2, bw=24, depth=10, lh=10))
-    o.append(rollcage(110, 22))
-    o.append(person(60, 22, h=21, facing='y', pose='scan'))
-    o.append(person(84, 24, h=21, facing='y', pose='stand'))
-    o.append(person(106, 42, h=21, facing='x', pose='stand'))
+       空間：壁は描かない。左＝配置を決める場、右＝実際の配置先。床の区画で分ける。
+       主役：配置表と、そこから現場の一人ひとりへ伸びる対応。"""
+    o = [_floor()]
 
-    # --- 現場ごとの配置表 ---
-    o.append(board(6, 32, 10, 40, 24, c_matrix(5, 6), span=30))
-    o.append(kiosk(8, 62, h=16, w=11, inner=c_rows(4)))            # 勤怠の端末
+    # --- 左：配置を決める ---
+    o.append(floor_mark(2, 26, 44, 54))
+    o.append(board(2, 6, 12, 42, 26, c_matrix(5, 6), span=30))
+    o.append(kiosk(6, 44, h=17, w=12, inner=c_rows(4)))            # 勤怠の端末
+    o.append(cabinet(32, 44, w=13, d=9, h=20, shelves=3))
+
+    # --- 右：配置先の物流現場 ---
+    o.append(conveyor(56, 4, 68, axis='x', w=13, z=12))
+    for u in (60, 68, 92, 108):
+        o.append(case_box(u, 6.6, 12.4, s=6.6, h=4.6))
+    o.append(rack(56, 20, bays=2, levels=2, bw=26, depth=10, lh=11))
+    o.append(rollcage(112, 24))
+    o.append(_p(62, 24, h=21, facing='y', pose='scan', wear='vis'))
+    o.append(_p(92, 26, h=21, facing='y', pose='carry', wear='vis'))
+    o.append(_p(110, 46, h=21, facing='x', pose='push', wear='vis'))
+    o.append(rollcage(116, 44))
+    o.append(pallet_stack(86, 56, n=2, w=18, d=13))
 
     # --- 配置表と、実際に入っている現場の対応 ---
-    for a, b in (((46, 32, 26), (61, 22, 18)),
-                 ((46, 32, 22), (85, 24, 18)),
-                 ((46, 32, 18), (107, 42, 18))):
-        o.append(link(a, b, lift=18, color=C_HELP, w=.55))
+    for a, b in (((44, 8, 30), (63, 24, 18)),
+                 ((44, 8, 25), (93, 26, 18)),
+                 ((44, 8, 20), (111, 46, 18))):
+        o.append(link(a, b, lift=20, color=C_HELP, w=.55))
 
-    o.append(person(44, 64, h=22, facing='x', pose='tablet'))
-    o.append(rollcage(66, 62))
-    o.append(pallet_stack(86, 62, n=2, w=18, d=13))
-    o.append(route([(6, 76), (122, 76)], dash='5 6'))
+    # --- 派遣営業（ジャケット）が、現場の担当と話す ---
+    o.append(_p(44, 68, h=22, facing='x', pose='talk', wear='suit'))
+    o.append(_p(66, 70, h=21, facing='x', pose='stand', wear='vis', flip=True))
+    o.append(route([(2, 78), (122, 78)], dash='5 6'))
     return ''.join(o)
 
 
 # ================================================================== 09
 def s_corp():
-    """コーポレート：人と組織を支えながら、社内の仕組み自体も整えていく。"""
-    o = [_room('office', h=32, side=52)]
-    o.append(window(0, 34, 16, z=13, h=13))
-    o.append(wall_panel(56, 0, 10, 34, 21, c_tree()))              # 組織と役割
-    o.append(wall_panel(96, 0, 10, 26, 17, c_notes(4)))            # 社内の改善メモ
-    o.append(cabinet(8, 4, w=14, d=9, h=24, shelves=3, doors=True))
-    o.append(cabinet(24, 4, w=14, d=9, h=24, shelves=3))
+    """コーポレート：人と組織を支えながら、社内の仕組み自体も整えていく。
+
+       空間：執務室。壁は左手の一面と、右奥の短い一面。
+       主役：面談のブースと、社内の相談を受けるカウンター。"""
+    o = [_floor()]
+    o.append(sidewall(0, 0, 70, 30, kind='office', ribs=5))
+    o.append(window(0, 30, 26, z=12, h=13))
+    o.append(backwall(80, 0, 46, 28, kind='office', ribs=3))
+    o.append(wall_panel(84, 0, 9, 32, 16, c_tree()))               # 組織と役割
+    o.append(cabinet(10, 2, w=14, d=9, h=24, shelves=3, doors=True))
+    o.append(cabinet(26, 2, w=14, d=9, h=24, shelves=3))
+    o.append(cabinet(44, 2, w=14, d=9, h=24, shelves=3, doors=True))
 
     # --- 面談のブース ---
-    o.append(partition(34, 12, 44, axis='x', h=17))
-    o.append(partition(34, 12, 30, axis='y', h=17))
-    o.append(person(50, 18, h=22, facing='y', pose='sit'))
-    o.append(table(42, 26, w=28, d=14, h=12))
-    o.append(laptop(46, 31, 12.2))
-    o.append(person(54, 44, h=22, facing='y', pose='sit', flip=True))
+    o.append(partition(26, 20, 46, axis='x', h=17))
+    o.append(partition(26, 20, 26, axis='y', h=17))
+    o.append(_p(44, 26, h=22, facing='y', pose='sit', wear='suit'))
+    o.append(table(36, 34, w=28, d=14, h=12))
+    o.append(laptop(40, 39, 12.2))
+    o.append(_p(48, 52, h=22, facing='y', pose='sit_talk', wear='suit', flip=True))
 
-    # --- 社内からの相談を受ける ---
-    o.append(counter(86, 32, w=34, d=11, h=14))
-    o.append(person(104, 26, h=22, facing='y', pose='stand'))
-    o.append(person(100, 54, h=21, facing='y', pose='point', flip=True))
-    o.append(cabinet(112, 62, w=13, d=9, h=20, shelves=3))
+    # --- 社内からの相談を受けるカウンター ---
+    o.append(counter(84, 32, w=34, d=11, h=14))
+    o.append(_p(102, 26, h=22, facing='y', pose='talk', wear='suit'))
+    o.append(_p(98, 54, h=22, facing='y', pose='point', wear='suit', flip=True))
+    o.append(cabinet(110, 62, w=13, d=9, h=20, shelves=3))
 
-    # --- 管理業務のデスク ---
-    o.append(person(16, 50, h=22, facing='y', pose='sit'))
-    o.append(desk(6, 58, w=40, d=18, h=12, screens=(c_matrix(4, 5), c_rows(6))))
-    o.append(crate_stack(76, 68, 0, n=2, s=8.0, h=4.8))
+    # --- 管理業務の机 ---
+    o.append(_p(14, 56, h=22, facing='y', pose='sit', wear='suit'))
+    o.append(desk(2, 64, w=42, d=16, h=12, screens=(c_matrix(4, 5), c_rows(6))))
+    o.append(crate_stack(68, 70, 0, n=2, s=8.0, h=4.8))
     return ''.join(o)
 
 

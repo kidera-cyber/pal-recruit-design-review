@@ -21,11 +21,16 @@ def _limb(a, b, r, stroke=C_EDGE, w=W_INNER):
                stroke=stroke, w=w, top=C_FILL2, left=C_FILL2, inner=False)
 
 
-def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls='', flip=False):
+def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls='', flip=False, wear=None,
+           detail=False):
     """作業者。pose で姿勢を変える。
        stand / scan（端末を見る）/ tablet（タブレット操作）/ sit（着席）/ point（指差し）
-       flip=True で向きを反転する（相手と向き合う・机に正対させるときに使う）。
-       flip を渡さなければ従来と同じ出力になる。"""
+       carry（箱を抱える）/ push（押す）/ clipboard（記録する）/ wand（洗浄ガン）/
+       reach（手を伸ばす）/ talk（身振りで説明）/ sit_talk（着席して説明）
+       wear で服装を変える。helmet（既定・ヘルメット）/ cap（衛生帽と前掛け）/
+       suit（ジャケット）/ vis（反射ベスト）。
+       detail=True で脚の間隔・首・肩のヨークを描き足す（近くで見る図版向け）。
+       flip・wear・detail を渡さなければ従来と同じ出力になる。"""
     o = [f'<g class="{cls}">' if cls else '<g>']
     dr = -1 if flip else 1
     bw, bd = 5.0, 3.2                      # 肩幅・奥行き
@@ -36,7 +41,7 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls='', flip=False):
     fy = 1 - fx
     gx, gy = fx * dr, fy * dr          # 向きつきの単位ベクトル
 
-    if pose == 'sit':
+    if pose in ('sit', 'sit_talk'):
         # 着席：腰を下げ、腿を前へ、脛を下ろす。椅子も描く。
         sh, hip = h * 0.62, h * 0.30
         for sgn in (-1, 1):
@@ -60,15 +65,18 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls='', flip=False):
             o.append(line((x, y, 1.2), (x + sgn * 3.0, y - sgn * 3.0, 0), C_EDGE, W_HAIR))
     else:
       # --- 脚 ---
+      sp = 1.9 if detail else 1.5           # 脚の間隔
+      rs = 0.95 if detail else 1.1          # すねの太さ
+      rt = 1.15 if detail else 1.3          # 腿の太さ
       for s in (-1, 1):
-        ox = s * 1.5 * fy
-        oy = s * 1.5 * fx
+        ox = s * sp * fy
+        oy = s * sp * fx
         # すね（足先の板つき）
-        o.append(_limb((x + ox - 1.1, y + oy - 1.1, 0), (x + ox + 1.1, y + oy + 1.1, kn), .0))
+        o.append(_limb((x + ox - rs, y + oy - rs, 0), (x + ox + rs, y + oy + rs, kn), .0))
         o.append(plate(x + ox - 1.4 + .8 * gx, y + oy - 1.4 + .8 * gy, 0, 3.2, 3.2,
                        fill=C_FILL2, stroke=C_EDGE, w=W_HAIR))
         # 腿
-        o.append(_limb((x + ox - 1.3, y + oy - 1.3, kn), (x + ox + 1.3, y + oy + 1.3, hip), .0))
+        o.append(_limb((x + ox - rt, y + oy - rt, kn), (x + ox + rt, y + oy + rt, hip), .0))
     # --- 胴（やや厚みを持たせる）---
     o.append(box(x - bw / 2 * fy - bd / 2 * fx, y - bw / 2 * fx - bd / 2 * fy, hip,
                  bw * fy + bd * fx, bw * fx + bd * fy, sh - hip,
@@ -78,16 +86,66 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls='', flip=False):
     o.append(line((x - bw / 2 * fy - bd / 2 * fx, y - bw / 2 * fx - bd / 2 * fy, hip + 2),
                   (x + bw / 2 * fy + bd / 2 * fx, y + bw / 2 * fx + bd / 2 * fy, hip + 2),
                   C_INNER, W_HAIR))
+    # --- 服装（職種ごとの見分け。wear を渡したときだけ描く）---
+    #   この投影で見えているのは x の大きい面と y の大きい面。
+    #   体の中心に線を引くと胴に隠れるので、見えている2面に回り込ませて描く。
+    hx = (bd * fx + bw * fy) / 2 + .06
+    hy = (bw * fx + bd * fy) / 2 + .06
+
+    def _wrap(zz, col, ww):
+        return path3([(x - hx, y + hy, zz), (x + hx, y + hy, zz), (x + hx, y - hy, zz)],
+                     col, ww)
+
+    if wear == 'vis':
+        # 反射ベスト：胸の帯2本と、肩の掛け
+        for zz in (hip + (sh - hip) * .44, hip + (sh - hip) * .70):
+            o.append(_wrap(zz, RED, W_HAIR))
+        for s_ in (-1, 1):
+            o.append(line((x + s_ * hx * fy + hx * fx, y + s_ * hy * fx + hy * fy, sh - .5),
+                          (x + s_ * hx * .55 * fy + hx * fx, y + s_ * hy * .55 * fx + hy * fy,
+                           hip + (sh - hip) * .70), C_INNER, W_HAIR))
+    elif wear == 'suit':
+        # ジャケット：肩のヨークと、前立て（後ろ向きのときは背の切り替え）
+        o.append(_wrap(sh - (sh - hip) * .14, C_INNER, W_HAIR))
+        vz = sh - (sh - hip) * .46
+        if dr > 0:
+            for s_ in (-1, 1):
+                o.append(line((x + hx * fx + s_ * hx * .1 * fy, y + hy * fy + s_ * hy * .1 * fx, sh - .6),
+                              (x + hx * fx + s_ * hx * .62 * fy, y + hy * fy + s_ * hy * .62 * fx, vz),
+                              C_INNER, W_HAIR))
+        o.append(line((x + hx * fx, y + hy * fy, hip + .6), (x + hx * fx, y + hy * fy, vz),
+                      C_HELP, W_HAIR))
+    elif wear == 'cap':
+        # 前掛け：肩紐と裾
+        for s_ in (-1, 1):
+            o.append(line((x + hx * fx + s_ * hx * .62 * fy, y + hy * fy + s_ * hy * .62 * fx, sh - .6),
+                          (x + hx * fx + s_ * hx * .34 * fy, y + hy * fy + s_ * hy * .34 * fx,
+                           hip + (sh - hip) * .26), C_INNER, W_HAIR))
+        o.append(_wrap(hip - 1.4, C_INNER, W_HAIR))
     # --- 頭と首 ---
     hz = sh + h * HEAD / 2 + .6
+    if detail:
+        o.append(box(x - .8, y - .8, sh - .2, 1.6, 1.6, 1.4, stroke=C_EDGE, w=W_HAIR,
+                     top=C_FILL, left=C_FILL2, inner=False))
     o.append(line((x, y, sh), (x, y, sh + .8), C_EDGE, W_HAIR))
     hp = iso(x, y, hz)
     o.append(f'<ellipse cx="{hp[0]:.2f}" cy="{hp[1]:.2f}" rx="{h*HEAD*0.46:.2f}" '
              f'ry="{h*HEAD*0.56:.2f}" fill="{C_FILL}" stroke="{C_EDGE}" stroke-width="{W_INNER}"/>')
-    # 帽子・ヘルメットのつば
-    o.append(line((x - h * HEAD * .5 * fy - h * HEAD * .5 * fx, y - h * HEAD * .5 * fx - h * HEAD * .5 * fy, hz + h * HEAD * .25),
-                  (x + h * HEAD * .5 * fy + h * HEAD * .5 * fx, y + h * HEAD * .5 * fx + h * HEAD * .5 * fy, hz + h * HEAD * .25),
-                  C_EDGE, W_HAIR))
+    # 帽子・ヘルメットのつば（wear を渡さなければ従来どおり）
+    if wear == 'suit':
+        pass                                    # 執務・商談はかぶりものを描かない
+    elif wear == 'cap':
+        # 衛生帽：頭頂を覆い、後ろに垂れをつける
+        o.append(line((x - h * HEAD * .52 * fy - h * HEAD * .52 * fx, y - h * HEAD * .52 * fx - h * HEAD * .52 * fy, hz + h * HEAD * .34),
+                      (x + h * HEAD * .52 * fy + h * HEAD * .52 * fx, y + h * HEAD * .52 * fx + h * HEAD * .52 * fy, hz + h * HEAD * .34),
+                      C_EDGE, W_INNER))
+        o.append(line((x - h * HEAD * .5 * gx, y - h * HEAD * .5 * gy, hz + h * HEAD * .3),
+                      (x - h * HEAD * .5 * gx, y - h * HEAD * .5 * gy, hz - h * HEAD * .5),
+                      C_EDGE, W_HAIR))
+    else:
+        o.append(line((x - h * HEAD * .5 * fy - h * HEAD * .5 * fx, y - h * HEAD * .5 * fx - h * HEAD * .5 * fy, hz + h * HEAD * .25),
+                      (x + h * HEAD * .5 * fy + h * HEAD * .5 * fx, y + h * HEAD * .5 * fx + h * HEAD * .5 * fy, hz + h * HEAD * .25),
+                      C_EDGE, W_HAIR))
 
     # --- 腕と持ち物 ---
     ax_ = x + (2.3 * fx)
@@ -121,6 +179,81 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls='', flip=False):
         for sgn in (-1, 1):
             o.append(_limb((x + sgn * bw / 2 * fy * .9, y + sgn * bw / 2 * fx * .9, sh - .5),
                            (el[0] + sgn * 1.6 * fy, el[1] + sgn * 1.6 * fx, el[2]), .75))
+    elif pose == 'sit_talk':
+        # 着席して身振りで話す：片腕は机へ、片腕は外へ開く
+        el = (x + 3.0 * gx + 1.6 * fy, y + 3.0 * gy + 1.6 * fx, sh - 1.6)
+        o.append(_limb((x + bw / 2 * fy * .9, y + bw / 2 * fx * .9, sh - .5), el, .75))
+        o.append(_limb(el, (x + 5.0 * gx + 1.2 * fy, y + 5.0 * gy + 1.2 * fx, sh - 2.6), .7))
+        el2 = (x + 1.6 * gx - 3.0 * fy, y + 1.6 * gy - 3.0 * fx, sh - 1.2)
+        o.append(_limb((x - bw / 2 * fy * .9, y - bw / 2 * fx * .9, sh - .5), el2, .75))
+        o.append(_limb(el2, (x + 3.4 * gx - 4.6 * fy, y + 3.4 * gy - 4.6 * fx, sh - .2), .7))
+    elif pose == 'carry':
+        # 箱を抱える
+        for s in (-1, 1):
+            el = (x + 2.2 * gx + s * 2.2 * fy, y + 2.2 * gy + s * 2.2 * fx, sh - 3.4)
+            hd = (x + 4.6 * gx + s * 1.9 * fy, y + 4.6 * gy + s * 1.9 * fx, sh - 4.8)
+            o.append(_limb((x + s * bw / 2 * fy * .9, y + s * bw / 2 * fx * .9, sh - .5), el, .75))
+            o.append(_limb(el, hd, .7))
+        dx = 4.2 * fx + 6.4 * fy
+        dy = 6.4 * fx + 4.2 * fy
+        o.append(box(x + 4.4 * gx - dx / 2, y + 4.4 * gy - dy / 2, sh - 5.6, dx, dy, 4.6,
+                     stroke=C_EDGE, w=W_HAIR, top=C_FILL, left=C_FILL2))
+    elif pose == 'push':
+        # 台車・カゴ車を押す
+        for s in (-1, 1):
+            el = (x + 2.6 * gx + s * 2.4 * fy, y + 2.6 * gy + s * 2.4 * fx, sh - 2.6)
+            hd = (x + 5.6 * gx + s * 2.4 * fy, y + 5.6 * gy + s * 2.4 * fx, sh - 5.0)
+            o.append(_limb((x + s * bw / 2 * fy * .9, y + s * bw / 2 * fx * .9, sh - .5), el, .75))
+            o.append(_limb(el, hd, .7))
+    elif pose == 'clipboard':
+        # 記録する：片手に板、片手で書く
+        el = (x + 1.8 * gx + 2.2 * fy, y + 1.8 * gy + 2.2 * fx, sh - 3.6)
+        hd = (x + 3.6 * gx + 1.6 * fy, y + 3.6 * gy + 1.6 * fx, sh - 4.4)
+        o.append(_limb((x + bw / 2 * fy * .9, y + bw / 2 * fx * .9, sh - .5), el, .75))
+        o.append(_limb(el, hd, .7))
+        o.append(poly([(hd[0] - 2.2 * fy, hd[1] - 2.2 * fx, hd[2] - .3),
+                       (hd[0] + 2.2 * fy, hd[1] + 2.2 * fx, hd[2] - .3),
+                       (hd[0] + 2.2 * fy + 1.1 * gx, hd[1] + 2.2 * fx + 1.1 * gy, hd[2] + 5.2),
+                       (hd[0] - 2.2 * fy + 1.1 * gx, hd[1] - 2.2 * fx + 1.1 * gy, hd[2] + 5.2)],
+                      fill=C_FILL, stroke=C_EDGE, w=W_HAIR))
+        for k in range(3):
+            zz = hd[2] + 1.2 + k * 1.3
+            tt = (zz - hd[2]) / 5.2
+            o.append(line((hd[0] - 1.6 * fy + 1.1 * tt * gx, hd[1] - 1.6 * fx + 1.1 * tt * gy, zz),
+                          (hd[0] + 1.6 * fy + 1.1 * tt * gx, hd[1] + 1.6 * fx + 1.1 * tt * gy, zz),
+                          C_HELP, W_HAIR))
+        el2 = (x - 2.4 * fy + 1.4 * gx, y - 2.4 * fx + 1.4 * gy, sh - 2.8)
+        o.append(_limb((x - bw / 2 * fy * .9, y - bw / 2 * fx * .9, sh - .5), el2, .75))
+        o.append(_limb(el2, (hd[0] - 2.6 * fy + 1.4 * gx, hd[1] - 2.6 * fx + 1.4 * gy, hd[2] + 3.4), .7))
+    elif pose == 'wand':
+        # 洗浄ガンを前下方へ構える
+        for s in (-1, 1):
+            el = (x + 2.2 * gx + s * 1.9 * fy, y + 2.2 * gy + s * 1.9 * fx, sh - 3.0)
+            hd = (x + (4.4 + s * 1.2) * gx + s * .9 * fy, y + (4.4 + s * 1.2) * gy + s * .9 * fx,
+                  sh - 4.4 - s * .9)
+            o.append(_limb((x + s * bw / 2 * fy * .9, y + s * bw / 2 * fx * .9, sh - .5), el, .75))
+            o.append(_limb(el, hd, .7))
+        tip = (x + 10.6 * gx, y + 10.6 * gy, hip * .52)
+        o.append(line((x + 2.6 * gx, y + 2.6 * gy, sh - 3.0), tip, C_STRUCT, W_INNER))
+        o.append(box(tip[0] - .8, tip[1] - .8, tip[2] - .8, 1.6, 1.6, 1.6,
+                     stroke=C_EDGE, w=W_HAIR, top=C_FILL, left=C_FILL2, inner=False))
+    elif pose == 'reach':
+        # 盤・画面へ手を伸ばす
+        el = (x + 2.6 * gx + 1.4 * fy, y + 2.6 * gy + 1.4 * fx, sh + .2)
+        hd = (x + 5.8 * gx + 1.2 * fy, y + 5.8 * gy + 1.2 * fx, sh + 2.6)
+        o.append(_limb((x + bw / 2 * fy * .9, y + bw / 2 * fx * .9, sh - .5), el, .75))
+        o.append(_limb(el, hd, .7))
+        o.append(_limb((x - bw / 2 * fy * .9, y - bw / 2 * fx * .9, sh - .5),
+                       (x - 1.7 * fy, y - 1.7 * fx, hip + 1.2), .75))
+    elif pose == 'talk':
+        # 身振りで説明する
+        el = (x + 1.8 * gx + 2.6 * fy, y + 1.8 * gy + 2.6 * fx, sh - 2.2)
+        hd = (x + 3.8 * gx + 4.4 * fy, y + 3.8 * gy + 4.4 * fx, sh - 1.4)
+        o.append(_limb((x + bw / 2 * fy * .9, y + bw / 2 * fx * .9, sh - .5), el, .75))
+        o.append(_limb(el, hd, .7))
+        o.append(plate(hd[0] - 1.1, hd[1] - 1.1, hd[2], 2.2, 2.2, fill=C_FILL2, stroke=C_EDGE, w=W_HAIR))
+        o.append(_limb((x - bw / 2 * fy * .9, y - bw / 2 * fx * .9, sh - .5),
+                       (x - 1.7 * fy, y - 1.7 * fx, hip + 1.2), .75))
     else:
         for s in (-1, 1):
             o.append(_limb((x + s * bw / 2 * fy * .9, y + s * bw / 2 * fx * .9, sh - .5),
