@@ -21,16 +21,20 @@ def _limb(a, b, r, stroke=C_EDGE, w=W_INNER):
                stroke=stroke, w=w, top=C_FILL2, left=C_FILL2, inner=False)
 
 
-def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls=''):
+def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls='', flip=False):
     """作業者。pose で姿勢を変える。
-       stand / scan（端末を見る）/ tablet（タブレット操作）/ sit（着席）/ point（指差し）"""
+       stand / scan（端末を見る）/ tablet（タブレット操作）/ sit（着席）/ point（指差し）
+       flip=True で向きを反転する（相手と向き合う・机に正対させるときに使う）。
+       flip を渡さなければ従来と同じ出力になる。"""
     o = [f'<g class="{cls}">' if cls else '<g>']
+    dr = -1 if flip else 1
     bw, bd = 5.0, 3.2                      # 肩幅・奥行き
     sh = h * SHOULDER
     hip = h * HIP
     kn = h * KNEE
     fx = 1 if facing == 'x' else 0
     fy = 1 - fx
+    gx, gy = fx * dr, fy * dr          # 向きつきの単位ベクトル
 
     if pose == 'sit':
         # 着席：腰を下げ、腿を前へ、脛を下ろす。椅子も描く。
@@ -39,17 +43,17 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls=''):
             ox = sgn * 1.5 * fy
             oy = sgn * 1.5 * fx
             o.append(_limb((x + ox - 1.3, y + oy - 1.3, hip - 1.3),
-                           (x + ox + 1.3 + 5.5 * fx, y + oy + 1.3 + 5.5 * fy, hip + 1.3), .0))
-            kx, ky = x + ox + 5.0 * fx, y + oy + 5.0 * fy
+                           (x + ox + 1.3 + 5.5 * gx, y + oy + 1.3 + 5.5 * gy, hip + 1.3), .0))
+            kx, ky = x + ox + 5.0 * gx, y + oy + 5.0 * gy
             o.append(_limb((kx - 1.2, ky - 1.2, 0), (kx + 1.2, ky + 1.2, hip - 1.3), .0))
-            o.append(plate(kx - 1.5 + .8 * fx, ky - 1.5 + .8 * fy, 0, 3.2, 3.2,
+            o.append(plate(kx - 1.5 + .8 * gx, ky - 1.5 + .8 * gy, 0, 3.2, 3.2,
                            fill=C_FILL2, stroke=C_EDGE, w=W_HAIR))
         # 椅子（座面・背もたれ・脚）
         o.append(plate(x - 3.4, y - 3.4, hip - 1.6, 6.8, 6.8, fill=C_FILL, stroke=C_EDGE, w=W_HAIR))
-        o.append(poly([(x - 3.4 - 2.4 * fx, y - 3.4 - 2.4 * fy, hip - 1.6),
-                       (x + 3.4 - 2.4 * fx, y + 3.4 - 2.4 * fy, hip - 1.6),
-                       (x + 3.4 - 2.4 * fx, y + 3.4 - 2.4 * fy, sh - 1.0),
-                       (x - 3.4 - 2.4 * fx, y - 3.4 - 2.4 * fy, sh - 1.0)],
+        o.append(poly([(x - 3.4 - 2.4 * gx, y - 3.4 - 2.4 * gy, hip - 1.6),
+                       (x + 3.4 - 2.4 * gx, y + 3.4 - 2.4 * gy, hip - 1.6),
+                       (x + 3.4 - 2.4 * gx, y + 3.4 - 2.4 * gy, sh - 1.0),
+                       (x - 3.4 - 2.4 * gx, y - 3.4 - 2.4 * gy, sh - 1.0)],
                       fill=C_FILL2, stroke=C_EDGE, w=W_HAIR))
         o.append(line((x, y, 0), (x, y, hip - 1.6), C_EDGE, W_HAIR))
         for sgn in (-1, 1):
@@ -61,7 +65,7 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls=''):
         oy = s * 1.5 * fx
         # すね（足先の板つき）
         o.append(_limb((x + ox - 1.1, y + oy - 1.1, 0), (x + ox + 1.1, y + oy + 1.1, kn), .0))
-        o.append(plate(x + ox - 1.4 + .8 * fx, y + oy - 1.4 + .8 * fy, 0, 3.2, 3.2,
+        o.append(plate(x + ox - 1.4 + .8 * gx, y + oy - 1.4 + .8 * gy, 0, 3.2, 3.2,
                        fill=C_FILL2, stroke=C_EDGE, w=W_HAIR))
         # 腿
         o.append(_limb((x + ox - 1.3, y + oy - 1.3, kn), (x + ox + 1.3, y + oy + 1.3, hip), .0))
@@ -90,22 +94,22 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls=''):
     ay_ = y + (2.3 * fy)
     if pose in ('scan', 'tablet', 'point'):
         # 前方へ出した腕
-        el = (x + 2.4 * fx + 1.6 * fy, y + 2.4 * fy + 1.6 * fx, sh - 2.4)
-        hd = (x + 5.2 * fx + 1.4 * fy, y + 5.2 * fy + 1.4 * fx, sh - 3.2)
+        el = (x + 2.4 * gx + 1.6 * fy, y + 2.4 * gy + 1.6 * fx, sh - 2.4)
+        hd = (x + 5.2 * gx + 1.4 * fy, y + 5.2 * gy + 1.4 * fx, sh - 3.2)
         o.append(_limb((x + bw / 2 * fy * .9, y + bw / 2 * fx * .9, sh - .5), el, .75))
         o.append(_limb(el, hd, .7))
         if pose == 'scan':
             o.append(box(hd[0] - 1.1, hd[1] - 1.1, hd[2] - 1, 2.2, 2.2, 3.2,
                          stroke=C_EDGE, w=W_HAIR, top=C_FILL, left=C_FILL2, inner=False))
-            o.append(line((hd[0], hd[1], hd[2] + 2.2), (hd[0] + 4 * fx, hd[1] + 4 * fy, hd[2] + 3.4),
+            o.append(line((hd[0], hd[1], hd[2] + 2.2), (hd[0] + 4 * gx, hd[1] + 4 * gy, hd[2] + 3.4),
                           RED, W_HAIR, cls='palfv-scanbeam'))
         elif pose == 'tablet':
             o.append(poly([(hd[0] - 1.4 * fy, hd[1] - 1.4 * fx, hd[2]),
                            (hd[0] + 1.4 * fy, hd[1] + 1.4 * fx, hd[2]),
-                           (hd[0] + 1.4 * fy + .6 * fx, hd[1] + 1.4 * fx + .6 * fy, hd[2] + 4.2),
-                           (hd[0] - 1.4 * fy + .6 * fx, hd[1] - 1.4 * fx + .6 * fy, hd[2] + 4.2)],
+                           (hd[0] + 1.4 * fy + .6 * gx, hd[1] + 1.4 * fx + .6 * gy, hd[2] + 4.2),
+                           (hd[0] - 1.4 * fy + .6 * gx, hd[1] - 1.4 * fx + .6 * gy, hd[2] + 4.2)],
                           fill=C_FILL, stroke=C_EDGE, w=W_HAIR))
-            tp = iso(hd[0] + .3 * fx, hd[1] + .3 * fy, hd[2] + 2.1)
+            tp = iso(hd[0] + .3 * gx, hd[1] + .3 * gy, hd[2] + 2.1)
             o.append(f'<rect x="{tp[0]-1.0:.2f}" y="{tp[1]-1.4:.2f}" width="2" height="2.6" '
                      f'fill="{RED}" opacity=".5" class="palfv-tablet"/>')
         # 反対の腕は体側
@@ -113,7 +117,7 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls=''):
                        (x - 1.6 * fy, y - 1.6 * fx, hip + 1.5), .75))
     elif pose == 'sit':
         # 前へ出した両腕（机に向かう）
-        el = (x + 3.4 * fx, y + 3.4 * fy, sh - 1.4)
+        el = (x + 3.4 * gx, y + 3.4 * gy, sh - 1.4)
         for sgn in (-1, 1):
             o.append(_limb((x + sgn * bw / 2 * fy * .9, y + sgn * bw / 2 * fx * .9, sh - .5),
                            (el[0] + sgn * 1.6 * fy, el[1] + sgn * 1.6 * fx, el[2]), .75))
@@ -126,7 +130,7 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls=''):
 
 
 # ------------------------------------------------------------------ 車両
-def truck(x, y, *, axis='x', length=78, cab=22, h=26, cls='', ident=''):
+def truck(x, y, *, axis='x', length=78, cab=22, h=26, cls='', ident='', detail=False):
     """配送トラック。キャブ・荷箱・シャシ・車輪・ミラーまで描く。
        axis は車体の前後方向（'x' または 'y'）。向きは走行方向と一致させる。"""
     W = 22
@@ -178,6 +182,33 @@ def truck(x, y, *, axis='x', length=78, cab=22, h=26, cls='', ident=''):
             else:
                 o.append(box(x + v - 1.2, y + u - 4, 0, 2.4, 8, 6.5, stroke=C_EDGE, w=W_HAIR,
                              top=C_FILL2, left=C_FILL, inner=False))
+    if detail:
+        # 後部扉のヒンジ・ロックバー、バンパー、前照灯、側面のマーカー
+        for v in (2.5, W - 2.5):
+            p0 = L(0, v)
+            o.append(line((p0[0], p0[1], 7.5 + h * .18), (p0[0], p0[1], 7.5 + h * .82),
+                          C_EDGE, W_HAIR))
+        for u in (3.0, 7.0):
+            a1, b1 = L(0, u), L(0, W - u)
+            o.append(line((a1[0], a1[1], 7.5 + 1.5), (a1[0], a1[1], 7.5 + h - 1.5), C_HELP, W_HAIR))
+            o.append(line((b1[0], b1[1], 7.5 + 1.5), (b1[0], b1[1], 7.5 + h - 1.5), C_HELP, W_HAIR))
+        o.append(bx(0, 1, 3.2, 1.6, W - 2, 2.0, stroke=C_EDGE, w=W_HAIR,
+                    top=C_FILL2, left=C_FILL, inner=False))
+        o.append(bx(length - 1.6, 1, 3.2, 1.6, W - 2, 2.2, stroke=C_EDGE, w=W_HAIR,
+                    top=C_FILL2, left=C_FILL, inner=False))
+        for v in (3.5, W - 3.5):
+            q0 = L(length, v)
+            o.append(box(q0[0] - .9, q0[1] - .9, 7.5 + h * .16, 1.8, 1.8, 1.8,
+                         stroke=C_EDGE, w=W_HAIR, top=C_FILL, left=C_FILL2, inner=False))
+        a2, b2 = L(0, W), L(length - cab, W)
+        o.append(line((a2[0], a2[1], 7.5 + h * .76), (b2[0], b2[1], 7.5 + h * .76),
+                      C_INNER, W_HAIR))
+        for i3 in range(1, 9):                 # 屋根のリブ
+            u3 = (length - cab) * i3 / 9
+            c0, c1 = L(u3, 0), L(u3, W)
+            o.append(line((c0[0], c0[1], 7.5 + h), (c1[0], c1[1], 7.5 + h), C_HELP, W_HAIR))
+        d0, d1 = L(0, W * .5), L(length - cab, W * .5)
+        o.append(line((d0[0], d0[1], 7.5 + h), (d1[0], d1[1], 7.5 + h), C_INNER, W_HAIR))
     o.append('</g>')
     return ''.join(o)
 

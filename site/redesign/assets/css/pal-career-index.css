@@ -71,7 +71,7 @@
   letter-spacing:-.02em;color:var(--ci-line)}
 .ci__art{margin-top:6px;background:#fff;border:1px solid var(--ci-line);border-radius:2px;
   padding:clamp(8px,1.2vw,16px)}
-.ci__svg{display:block;width:100%;height:auto;aspect-ratio:1.3084;overflow:visible}
+.ci__svg{display:block;width:100%;height:auto;aspect-ratio:1.2316;overflow:visible}
 .ci__txt{margin-top:clamp(16px,1.8vw,22px)}
 .ci__den{margin:0;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
   color:var(--ci-sub)}
