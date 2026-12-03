@@ -102,25 +102,16 @@
   0%  {transform:translate(0,0);opacity:0}
   6%  {opacity:1}
   88% {opacity:1}
-  100%{transform:translate(142.03px,82.00px);opacity:0}
+  100%{transform:translate(121.24px,70.00px);opacity:0}
 }
-.palfv .palfv-agv-0{animation:palfv-agv-0-run 11.0s -0.0s linear infinite}
+.palfv .palfv-agv-0{animation:palfv-agv-0-run 12.0s -0.0s linear infinite}
 @keyframes palfv-agv-1-run{
   0%  {transform:translate(0,0);opacity:0}
   6%  {opacity:1}
   88% {opacity:1}
-  100%{transform:translate(142.03px,82.00px);opacity:0}
+  100%{transform:translate(121.24px,70.00px);opacity:0}
 }
-.palfv .palfv-agv-1{animation:palfv-agv-1-run 11.0s -5.5s linear infinite}
-@keyframes palfv-agv-2-run{
-  0%   {transform:translate(0,0);opacity:0}
-  6%   {opacity:1}
-  40%  {transform:translate(63.91px,36.90px)}
-  55%  {transform:translate(63.91px,36.90px)}
-  88%  {opacity:1}
-  100% {transform:translate(142.03px,82.00px);opacity:0}
-}
-.palfv .palfv-agv-2{animation:palfv-agv-2-run 13.5s -2.0s linear infinite}
+.palfv .palfv-agv-1{animation:palfv-agv-1-run 12.0s -6.0s linear infinite}
 @keyframes palfv-agv-3-run{
   0%  {transform:translate(0,0);opacity:0}
   6%  {opacity:1}
@@ -150,13 +141,25 @@
   0%  {transform:translate(0,0);opacity:0}
   5%  {opacity:1}
   82% {opacity:1}
-  100%{transform:translate(53.69px,31.00px);opacity:0}
+  100%{transform:translate(46.77px,27.00px);opacity:0}
 }
 .palfv .palfv-pkg2{will-change:transform}
 .palfv .palfv-pkg2-0{animation:palfv-pkg2-run 7.5s -0.00s linear infinite}
 .palfv .palfv-pkg2-1{animation:palfv-pkg2-run 7.5s -1.88s linear infinite}
 .palfv .palfv-pkg2-2{animation:palfv-pkg2-run 7.5s -3.75s linear infinite}
 .palfv .palfv-pkg2-3{animation:palfv-pkg2-run 7.5s -5.62s linear infinite}
+
+/* --- C. コンベヤ上の荷物が搬送面の上だけを一方向に流れる（右：検証ライン） --- */
+@keyframes palfv-pkg3-run{
+  0%  {transform:translate(0,0);opacity:0}
+  5%  {opacity:1}
+  82% {opacity:1}
+  100%{transform:translate(36.37px,21.00px);opacity:0}
+}
+.palfv .palfv-pkg3{will-change:transform}
+.palfv .palfv-pkg3-0{animation:palfv-pkg3-run 6.5s -0.00s linear infinite}
+.palfv .palfv-pkg3-1{animation:palfv-pkg3-run 6.5s -2.17s linear infinite}
+.palfv .palfv-pkg3-2{animation:palfv-pkg3-run 6.5s -4.33s linear infinite}
 
 /* --- F. 現場データの流れ：設備・人・車両 → 取得 → 連携 → 統合 → 分析 → 現場改善
        意味のある接続ラインの上だけを流す。赤は中央の1本に限定する。 --- */
@@ -221,14 +224,49 @@
 @keyframes palfv-hub{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.25)}}
 .palfv .palfv-hub{animation:palfv-hub 3.4s ease-in-out infinite}
 
+/* --- 停止時・動きを減らす設定のときの静止位置
+       （時間差で走るものが1点に重ならないようにする） --- */
+.palfv.is-static .palfv-agv.palfv-agv-1{transform:translate(60.62px,35.00px)}
+.palfv.is-static .palfv-agv.palfv-agv-3{transform:translate(6.21px,3.58px)}
+.palfv.is-static .palfv-pkg.palfv-pkg-1{transform:translate(-13.86px,-8.00px)}
+.palfv.is-static .palfv-pkg.palfv-pkg-2{transform:translate(-27.71px,-16.00px)}
+.palfv.is-static .palfv-pkg.palfv-pkg-3{transform:translate(-41.57px,-24.00px)}
+.palfv.is-static .palfv-pkg.palfv-pkg-4{transform:translate(-55.43px,-32.00px)}
+.palfv.is-static .palfv-pkg.palfv-pkg-5{transform:translate(-69.28px,-40.00px)}
+.palfv.is-static .palfv-pkg.palfv-pkg-6{transform:translate(-83.14px,-48.00px)}
+.palfv.is-static .palfv-pkg2.palfv-pkg2-1{transform:translate(11.69px,6.75px)}
+.palfv.is-static .palfv-pkg2.palfv-pkg2-2{transform:translate(23.38px,13.50px)}
+.palfv.is-static .palfv-pkg2.palfv-pkg2-3{transform:translate(35.07px,20.25px)}
+.palfv.is-static .palfv-pkg3.palfv-pkg3-1{transform:translate(12.12px,7.00px)}
+.palfv.is-static .palfv-pkg3.palfv-pkg3-2{transform:translate(24.25px,14.00px)}
+@media (prefers-reduced-motion: reduce){
+  .palfv .palfv-agv.palfv-agv-1{transform:translate(60.62px,35.00px)}
+  .palfv .palfv-agv.palfv-agv-3{transform:translate(6.21px,3.58px)}
+  .palfv .palfv-pkg.palfv-pkg-1{transform:translate(-13.86px,-8.00px)}
+  .palfv .palfv-pkg.palfv-pkg-2{transform:translate(-27.71px,-16.00px)}
+  .palfv .palfv-pkg.palfv-pkg-3{transform:translate(-41.57px,-24.00px)}
+  .palfv .palfv-pkg.palfv-pkg-4{transform:translate(-55.43px,-32.00px)}
+  .palfv .palfv-pkg.palfv-pkg-5{transform:translate(-69.28px,-40.00px)}
+  .palfv .palfv-pkg.palfv-pkg-6{transform:translate(-83.14px,-48.00px)}
+  .palfv .palfv-pkg2.palfv-pkg2-1{transform:translate(11.69px,6.75px)}
+  .palfv .palfv-pkg2.palfv-pkg2-2{transform:translate(23.38px,13.50px)}
+  .palfv .palfv-pkg2.palfv-pkg2-3{transform:translate(35.07px,20.25px)}
+  .palfv .palfv-pkg3.palfv-pkg3-1{transform:translate(12.12px,7.00px)}
+  .palfv .palfv-pkg3.palfv-pkg3-2{transform:translate(24.25px,14.00px)}
+}
+
 /* --- 停止ボタンと prefers-reduced-motion --- */
 /* 停止ボタンは .is-static を付ける（JS 側と対応）。停止時も設計図は完成状態のまま。 */
 @media (prefers-reduced-motion: reduce){
   .palfv .palfv__map *{animation:none !important}
   .palfv .palfv-sig,.palfv .palfv-feed{opacity:0}
-  .palfv .palfv-agv,.palfv .palfv-pkg,.palfv .palfv-pkg2{opacity:1}
+  .palfv .palfv-agv,.palfv .palfv-pkg,.palfv .palfv-pkg2,.palfv .palfv-pkg3{opacity:1}
   .palfv .palfv-draw{stroke-dashoffset:0}
 }
+/* --- D. 運用モニタの中：搬送経路の上を現在地が流れる（左のAGVと対応） --- */
+@keyframes palfv-opsdot{0%{transform:translate(0,0)}24.1%{transform:translate(0.00px,18.70px)}100%{transform:translate(-50.87px,-10.67px)}}
+.palfv .palfv-opsdot-0{animation:palfv-opsdot 12s 0s linear infinite}
+.palfv .palfv-opsdot-1{animation:palfv-opsdot 12s -6s linear infinite}
 /* ===== PAL-FV-MOTION v3 END ===== */
 
 
@@ -410,6 +448,7 @@
 .palfv.is-static .palfv-agv,
 .palfv.is-static .palfv-pkg,
 .palfv.is-static .palfv-pkg2,
+.palfv.is-static .palfv-pkg3,
 .palfv.is-static .palfv-feed,
 .palfv.is-static .palfv-hub,
 .palfv.is-static .palfv-agvsig,
@@ -424,7 +463,9 @@
 /* 止めたときも設計図は完成状態。動くものは定位置で見える状態に戻す。 */
 .palfv.is-static .palfv-agv,
 .palfv.is-static .palfv-pkg,
-.palfv.is-static .palfv-pkg2{opacity:1;transform:none}
+.palfv.is-static .palfv-pkg2,
+.palfv.is-static .palfv-pkg3,
+.palfv.is-static .palfv-mapdot{opacity:1;transform:none}
 .palfv.is-static .palfv-feed{stroke-dasharray:none;stroke-dashoffset:0;opacity:.75}
 .palfv.is-static .palfv-hub{opacity:.8;transform:none}
 .palfv.is-static .palfv-trend{stroke-dashoffset:0}

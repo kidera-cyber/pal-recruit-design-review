@@ -76,7 +76,8 @@ def main():
     #   2つに割ると重なり（AGVがラックの手前／奥に入る関係）が崩れる。
     svg = svg_min.minify(recolor(fv_scene.build()), keep_class=True)
     # ===== FV-SVG-MIN v1 END =====
-    css = fv_anim.css()
+    # 図形から計算したモーション（運用モニタの現在地など）を後ろへ足す。
+    css = fv_anim.css() + ''.join(fv_scene.EXTRA_CSS)
     print(f'  SVG : {len(svg):,} bytes')
     print(f'  CSS : {len(css):,} bytes')
 

@@ -20,14 +20,18 @@ def mv(dx=0, dy=0, dz=0):
 #   端は opacity で出入りさせ、瞬間移動を見せない。
 AGV = [
     # (class, 移動, 周期, 開始オフセット秒, 受け渡し停止 (t0,t1,frac) or None)
-    ('palfv-agv-0', dict(dx=164), 11.0, 0.0, None),            # レーンA 積載
-    ('palfv-agv-1', dict(dx=164), 11.0, 5.5, None),            # レーンA 半周期ずらし
-    ('palfv-agv-2', dict(dx=164), 13.5, 2.0, (40, 55, 0.45)),  # レーンB 受け渡しで停止
+    # ===== LEFT-LANE v4：レーン2本・3台 → レーン1本・2台 =====
+    # ソーターと画面上で重なっていた受け渡し動線（レーンB）を廃止し、
+    # 走行距離も 164 → 140 に短縮した（誘導コンベヤの手前で止める）。
+    # 動きの量を増やさないことを優先し、台数も減らしている。
+    ('palfv-agv-0', dict(dx=140), 12.0, 0.0, None),            # 搬送通路
+    ('palfv-agv-1', dict(dx=140), 12.0, 6.0, None),            # 半周期ずらし
     ('palfv-agv-3', dict(dx=86),  12.0, 1.0, None),            # 右：現場の搬送
 ]
 # コンベヤ上の荷物（左の仕分けライン：-x へ流れる／右の現場ライン：+x へ流れる）
 PKG = ('palfv-pkg', dict(dx=-112), 9.0, 7)   # x=200 → 88（搬送面 84〜210 の内側）
-PKG2 = ('palfv-pkg2', dict(dx=62), 7.5, 4)   # x=16 → 78（搬送面 10〜86 の内側）
+PKG2 = ('palfv-pkg2', dict(dx=54), 7.5, 4)   # 右・現場ライン：x=10 → 64（搬送面 4〜72 の内側）
+PKG3 = ('palfv-pkg3', dict(dx=42), 6.5, 3)   # 右・検証ライン：x=156 → 198（搬送面 152〜208 の内側）
 
 
 def css():
@@ -90,7 +94,8 @@ def css():
 .palfv .{cls}{{animation:{cls}-run {dur}s -{delay}s linear infinite}}""")
 
     # --- コンベヤ上の荷物 ---
-    for tag, (cls, d, dur, n) in (('左：仕分けライン', PKG), ('右：現場ライン', PKG2)):
+    for tag, (cls, d, dur, n) in (('左：仕分けライン', PKG), ('右：現場ライン', PKG2),
+                                  ('右：検証ライン', PKG3)):
         sx, sy = mv(**d)
         o.append(f"""
 /* --- C. コンベヤ上の荷物が搬送面の上だけを一方向に流れる（{tag}） --- */
@@ -174,6 +179,32 @@ def css():
 @keyframes palfv-hub{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.25)}}
 .palfv .palfv-hub{animation:palfv-hub 3.4s ease-in-out infinite}""")
 
+    # --- 停止時・動きを減らす設定のときの静止位置 ---
+    #   animation を切ると全部が keyframe 0% の位置に戻るため、
+    #   同じ経路を時間差で走っているもの（AGV2台・コンベヤ上の荷物）が
+    #   1点に積み重なってしまう。開始オフセット分だけ進めた位置に置き直す。
+    #   .palfv-agv の transform:none（正本CSS側）に勝つよう、クラスを2つ重ねる。
+    o.append("""
+/* --- 停止時・動きを減らす設定のときの静止位置
+       （時間差で走るものが1点に重ならないようにする） --- */""")
+    rules = []
+    for cls, d, dur, delay, hold in AGV:
+        f = (delay % dur) / dur
+        if f <= 0.001:
+            continue
+        sx, sy = mv(**{k: v * f for k, v in d.items()})
+        rules.append((f'.palfv-agv.{cls}', sx, sy))
+    for cls, d, dur, n in (PKG, PKG2, PKG3):
+        for i in range(1, n):
+            sx, sy = mv(**{k: v * i / n for k, v in d.items()})
+            rules.append((f'.{cls}.{cls}-{i}', sx, sy))
+    for sel, sx, sy in rules:
+        o.append(f'.palfv.is-static {sel}{{transform:translate({sx:.2f}px,{sy:.2f}px)}}')
+    o.append('@media (prefers-reduced-motion: reduce){')
+    for sel, sx, sy in rules:
+        o.append(f'  .palfv {sel}{{transform:translate({sx:.2f}px,{sy:.2f}px)}}')
+    o.append('}')
+
     # --- 停止・配慮 ---
     o.append("""
 /* --- 停止ボタンと prefers-reduced-motion --- */
@@ -181,7 +212,7 @@ def css():
 @media (prefers-reduced-motion: reduce){
   .palfv .palfv__map *{animation:none !important}
   .palfv .palfv-sig,.palfv .palfv-feed{opacity:0}
-  .palfv .palfv-agv,.palfv .palfv-pkg,.palfv .palfv-pkg2{opacity:1}
+  .palfv .palfv-agv,.palfv .palfv-pkg,.palfv .palfv-pkg2,.palfv .palfv-pkg3{opacity:1}
   .palfv .palfv-draw{stroke-dashoffset:0}
 }""")
 

@@ -101,8 +101,27 @@
 
   /* 画面外・非表示タブでは背景のCSSアニメーションも止める。
      animation-play-state:paused なので、戻ったときに座標が飛ばず続きから動く。 */
+
+  /* ===== FV-SMIL-PAUSE v1 START =====
+     設計図の中には SMIL（<animateMotion> / <animate>）で動く要素が残っている
+     （管制モニタの画面内の点など）。SMIL は CSS の animation-play-state や
+     animation:none では止まらないため、停止ボタン・画面外停止のときに
+     SVG 側の pauseAnimations() を併せて呼ぶ。
+     prefers-reduced-motion でも止める（CSSだけでは止まらないため）。
+     対応していないブラウザでは何もしない（例外を握りつぶす）。 */
+  var fvMap = fv.querySelector('.palfv__map');
+  function applySmilState(stop) {
+    if (!fvMap || typeof fvMap.pauseAnimations !== 'function') { return; }
+    try {
+      if (stop) { fvMap.pauseAnimations(); }
+      else { fvMap.unpauseAnimations(); }
+    } catch (e) { /* 対応していなければそのまま動かす */ }
+  }
+  /* ===== FV-SMIL-PAUSE v1 END ===== */
+
   function applyIdleState() {
     fv.classList.toggle('is-idle', !!autoPaused);
+    applySmilState(paused || autoPaused || mqReduce.matches);
   }
 
   function applyVideoState() {

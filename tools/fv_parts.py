@@ -9,9 +9,19 @@ from fv_iso import *
 
 
 # ------------------------------------------------------------------ 建屋
-def warehouse_frame(x, y, W, D, H, *, bay=40, cutaway=True):
+def warehouse_frame(x, y, W, D, H, *, bay=40, cutaway=True, tone='normal'):
     """物流センターの鉄骨。屋根の一部を取り払ったカットアウェイ表現。
-       柱・梁・ブレース・屋根トラス・折板屋根の一部を描く。"""
+       柱・梁・ブレース・屋根トラス・折板屋根の一部を描く。
+
+       ===== FRAME-TONE v1 =====
+       tone='quiet' のとき、線を1段ずつ細く／薄くする。
+       要素は1つも減らさない（骨組みの本数・形はそのまま）。
+       屋根トラスと妻梁が床の設備より強い線で描かれていたため、
+       手前で動いている AGV・ソーター・人が構造材に埋もれていた。
+       主役は床の上の現場なので、構造は背景側へ1段下げる。
+       柱と床スラブは建屋の輪郭を決めるので強いまま残す。
+    """
+    q = (tone == 'quiet')
     o = ['<g>']
     # --- 床スラブ ---
     o.append(plate(x, y, 0, W, D, fill='#FDFDFE', stroke=C_STRUCT, w=W_STRUCT))
@@ -29,21 +39,26 @@ def warehouse_frame(x, y, W, D, H, *, bay=40, cutaway=True):
 
     # --- 桁行方向の梁（両側の通り）---
     for gy in (y, y + D):
-        o.append(hbeam(x, gy, H, W, 'x', h=7, flange=5))
+        o.append(hbeam(x, gy, H, W, 'x', h=7, flange=5,
+                       stroke=C_EDGE if q else C_STRUCT, w=W_EDGE if q else W_STRUCT))
         # 中間の繋ぎ梁
-        o.append(hbeam(x, gy, H * 0.62, W, 'x', h=4, flange=3.4))
+        o.append(hbeam(x, gy, H * 0.62, W, 'x', h=4, flange=3.4,
+                       stroke=C_INNER if q else C_STRUCT, w=W_INNER if q else W_STRUCT))
 
     # --- 妻側の梁とブレース ---
     gx = x
     while gx <= x + W + .01:
-        o.append(hbeam(gx, y, H, D, 'y', h=6, flange=4.4))
+        o.append(hbeam(gx, y, H, D, 'y', h=6, flange=4.4,
+                       stroke=C_INNER if q else C_STRUCT, w=W_INNER if q else W_STRUCT))
         gx += bay
     # 鉛直ブレース（×）：構造物らしさの要
     gx = x
     while gx + bay <= x + W + .01:
         for gy in (y, y + D):
-            o.append(line((gx, gy, 0), (gx + bay, gy, H), C_INNER, W_INNER))
-            o.append(line((gx + bay, gy, 0), (gx, gy, H), C_INNER, W_INNER))
+            o.append(line((gx, gy, 0), (gx + bay, gy, H),
+                          C_HELP if q else C_INNER, W_HAIR if q else W_INNER))
+            o.append(line((gx + bay, gy, 0), (gx, gy, H),
+                          C_HELP if q else C_INNER, W_HAIR if q else W_INNER))
         gx += bay
 
     # --- 屋根トラス（カットアウェイ：手前2スパンは骨組みだけ）---
@@ -51,8 +66,9 @@ def warehouse_frame(x, y, W, D, H, *, bay=40, cutaway=True):
     span = 0
     while gx <= x + W + .01:
         apex = H + D * 0.10
-        o.append(line((gx, y, H), (gx, y + D / 2, apex), C_STRUCT, W_EDGE))
-        o.append(line((gx, y + D / 2, apex), (gx, y + D, H), C_STRUCT, W_EDGE))
+        _tc, _tw = (C_INNER, W_HAIR) if q else (C_STRUCT, W_EDGE)
+        o.append(line((gx, y, H), (gx, y + D / 2, apex), _tc, _tw))
+        o.append(line((gx, y + D / 2, apex), (gx, y + D, H), _tc, _tw))
         # ウェブ材（ジグザグ）
         n = 5
         for i in range(n):
@@ -71,24 +87,26 @@ def warehouse_frame(x, y, W, D, H, *, bay=40, cutaway=True):
         # 手前（x が大きい側＝視点に近い）の屋根を取り払い、内部を見せる。
         keep = x + W * 0.44          # ここより奥だけ屋根あり
         apex = H + D * 0.10
+        _rc, _rw = (C_EDGE, W_HAIR) if q else (C_STRUCT, W_EDGE)
         o.append(poly([(x, y, H), (keep, y, H), (keep, y + D / 2, apex), (x, y + D / 2, apex)],
-                      fill='none', stroke=C_STRUCT, w=W_EDGE))
+                      fill='none', stroke=_rc, w=_rw))
         o.append(poly([(x, y + D, H), (keep, y + D, H), (keep, y + D / 2, apex), (x, y + D / 2, apex)],
-                      fill='none', stroke=C_STRUCT, w=W_EDGE))
+                      fill='none', stroke=_rc, w=_rw))
         # 折板のリブ
         t = 0.0
         while t <= 1.001:
             yy = y + D / 2 * t
             zz = H + (apex - H) * t
-            o.append(line((x, yy, zz), (keep, yy, zz), C_INNER, W_HAIR))
-            o.append(line((x, y + D - (yy - y), zz), (keep, y + D - (yy - y), zz), C_INNER, W_HAIR))
+            o.append(line((x, yy, zz), (keep, yy, zz), C_HELP if q else C_INNER, W_HAIR))
+            o.append(line((x, y + D - (yy - y), zz), (keep, y + D - (yy - y), zz),
+                          C_HELP if q else C_INNER, W_HAIR))
             t += 1 / 7
         # 切断線（ジグザグの破断線＝図面の作法）
         o.append(path3([(keep, y, H), (keep, y + D / 2, apex), (keep, y + D, H)],
-                       C_STRUCT, W_EDGE, dash='7 3 2 3'))
+                       C_EDGE if q else C_STRUCT, W_INNER if q else W_EDGE, dash='7 3 2 3'))
         # 外壁（奥側だけ張る）
         o.append(poly([(x, y, 0), (keep, y, 0), (keep, y, H), (x, y, H)],
-                      fill='none', stroke=C_STRUCT, w=W_EDGE))
+                      fill='none', stroke=C_EDGE if q else C_STRUCT, w=W_INNER if q else W_EDGE))
         for i in range(1, 6):
             px = x + (keep - x) * i / 6
             o.append(line((px, y, 0), (px, y, H), C_HELP, W_HAIR))
