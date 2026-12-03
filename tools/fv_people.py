@@ -27,8 +27,16 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls='', flip=False, wea
        stand / scan（端末を見る）/ tablet（タブレット操作）/ sit（着席）/ point（指差し）
        carry（箱を抱える）/ push（押す）/ clipboard（記録する）/ wand（洗浄ガン）/
        reach（手を伸ばす）/ talk（身振りで説明）/ sit_talk（着席して説明）
-       wear で服装を変える。helmet（既定・ヘルメット）/ cap（衛生帽と前掛け）/
-       suit（ジャケット）/ vis（反射ベスト）。
+       wear で服装を変える。職場に合うものだけを着せ、現場だからといって
+       機械的にヘルメットを被せない。必要な保護具は省かない。
+         work   … 作業着とキャップ（屋内の物流現場）
+         vis    … 作業着・キャップ・反射ベスト（搬送機器や車両の近く）
+         helmet … ヘルメット・あご紐・反射ベスト（構内・車両動線のある屋外）
+         clean  … 衛生帽・マスク・衛生服・前掛け（食品製造施設）
+         suit   … ジャケット（商談）
+         office … 襟シャツ（執務・オフィスカジュアル）
+         casual … パーカー（開発）
+       wear を渡さなければ従来どおり（つばのある帽子・装飾なし）。
        detail=True で脚の間隔・首・肩のヨークを描き足す（近くで見る図版向け）。
        flip・wear・detail を渡さなければ従来と同じ出力になる。"""
     o = [f'<g class="{cls}">' if cls else '<g>']
@@ -91,37 +99,69 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls='', flip=False, wea
     #   体の中心に線を引くと胴に隠れるので、見えている2面に回り込ませて描く。
     hx = (bd * fx + bw * fy) / 2 + .06
     hy = (bw * fx + bd * fy) / 2 + .06
+    front = dr > 0                       # 前身頃がこちらを向いているか
+    fxp, fyp = x + hx * fx, y + hy * fy   # 前（または後ろ）の面の位置
 
     def _wrap(zz, col, ww):
+        """見えている2面に回り込む水平の線（ベルト・ベスト帯・裾）。"""
         return path3([(x - hx, y + hy, zz), (x + hx, y + hy, zz), (x + hx, y - hy, zz)],
                      col, ww)
 
-    if wear == 'vis':
-        # 反射ベスト：胸の帯2本と、肩の掛け
-        for zz in (hip + (sh - hip) * .44, hip + (sh - hip) * .70):
+    def _onface(u0, z0, u1, z1, col=C_INNER, ww=W_HAIR, dash=''):
+        """前（後ろ）の面の上に引く線。u は肩幅方向の位置（-1〜1）。"""
+        return line((fxp + u0 * hx * fy, fyp + u0 * hy * fx, z0),
+                    (fxp + u1 * hx * fy, fyp + u1 * hy * fx, z1), col, ww, dash=dash)
+
+    tz = sh - hip                         # 胴の高さ
+    if wear in ('vis', 'helmet'):
+        # 作業着＋反射ベスト。帯は2本、肩に掛けがある。
+        o.append(_onface(0, hip + .6, 0, sh - .8, C_HELP, W_HAIR))
+        for zz in (hip + tz * .44, hip + tz * .70):
             o.append(_wrap(zz, RED, W_HAIR))
         for s_ in (-1, 1):
-            o.append(line((x + s_ * hx * fy + hx * fx, y + s_ * hy * fx + hy * fy, sh - .5),
-                          (x + s_ * hx * .55 * fy + hx * fx, y + s_ * hy * .55 * fx + hy * fy,
-                           hip + (sh - hip) * .70), C_INNER, W_HAIR))
+            o.append(_onface(s_ * .62, sh - .5, s_ * .34, hip + tz * .70))
+    elif wear == 'work':
+        # 作業着。前立てと胸ポケット。
+        o.append(_onface(0, hip + .6, 0, sh - .8, C_HELP, W_HAIR))
+        o.append(_onface(-.68, hip + tz * .62, -.24, hip + tz * .62))
+        o.append(_onface(-.68, hip + tz * .62, -.68, hip + tz * .44))
+        o.append(_onface(-.24, hip + tz * .62, -.24, hip + tz * .44))
+        o.append(_onface(-.68, hip + tz * .44, -.24, hip + tz * .44))
     elif wear == 'suit':
-        # ジャケット：肩のヨークと、前立て（後ろ向きのときは背の切り替え）
-        o.append(_wrap(sh - (sh - hip) * .14, C_INNER, W_HAIR))
-        vz = sh - (sh - hip) * .46
-        if dr > 0:
+        # ジャケット：肩のヨークと、襟・前立て
+        o.append(_wrap(sh - tz * .14, C_INNER, W_HAIR))
+        vz = sh - tz * .46
+        if front:
             for s_ in (-1, 1):
-                o.append(line((x + hx * fx + s_ * hx * .1 * fy, y + hy * fy + s_ * hy * .1 * fx, sh - .6),
-                              (x + hx * fx + s_ * hx * .62 * fy, y + hy * fy + s_ * hy * .62 * fx, vz),
-                              C_INNER, W_HAIR))
-        o.append(line((x + hx * fx, y + hy * fy, hip + .6), (x + hx * fx, y + hy * fy, vz),
-                      C_HELP, W_HAIR))
-    elif wear == 'cap':
-        # 前掛け：肩紐と裾
+                o.append(_onface(s_ * .10, sh - .6, s_ * .62, vz))
+        o.append(_onface(0, hip + .6, 0, vz, C_HELP, W_HAIR))
+    elif wear == 'office':
+        # 襟シャツ。ジャケットより軽く、襟だけ。
+        if front:
+            for s_ in (-1, 1):
+                o.append(_onface(s_ * .12, sh - .5, s_ * .46, sh - tz * .26))
+        o.append(_onface(0, hip + .8, 0, sh - tz * .26, C_HELP, W_HAIR))
+    elif wear == 'casual':
+        # パーカー：首のうしろのフード、前ポケット、引き紐
+        hw = bw / 2 * .92
+        bx, by = -gx, -gy
+        o.append(poly([(x - hw * fy + 1.1 * bx, y - hw * fx + 1.1 * by, sh - .8),
+                       (x + hw * fy + 1.1 * bx, y + hw * fx + 1.1 * by, sh - .8),
+                       (x + hw * .5 * fy + 2.6 * bx, y + hw * .5 * fx + 2.6 * by, sh + 2.4),
+                       (x - hw * .5 * fy + 2.6 * bx, y - hw * .5 * fx + 2.6 * by, sh + 2.4)],
+                      fill=C_FILL2, stroke=C_EDGE, w=W_HAIR))
+        if front:
+            for s_ in (-1, 1):
+                o.append(_onface(s_ * .20, sh - .7, s_ * .20, sh - tz * .30))
+        o.append(_onface(-.56, hip + tz * .34, .56, hip + tz * .34))
+        o.append(_onface(-.56, hip + tz * .34, -.56, hip + tz * .14))
+        o.append(_onface(.56, hip + tz * .34, .56, hip + tz * .14))
+    elif wear == 'clean':
+        # 衛生服：前掛けの肩紐と裾。色の濃い作業着の線は入れない（白衣のため）。
         for s_ in (-1, 1):
-            o.append(line((x + hx * fx + s_ * hx * .62 * fy, y + hy * fy + s_ * hy * .62 * fx, sh - .6),
-                          (x + hx * fx + s_ * hx * .34 * fy, y + hy * fy + s_ * hy * .34 * fx,
-                           hip + (sh - hip) * .26), C_INNER, W_HAIR))
+            o.append(_onface(s_ * .62, sh - .6, s_ * .34, hip + tz * .26))
         o.append(_wrap(hip - 1.4, C_INNER, W_HAIR))
+
     # --- 頭と首 ---
     hz = sh + h * HEAD / 2 + .6
     if detail:
@@ -131,20 +171,38 @@ def person(x, y, z=0, *, h=17, facing='x', pose='stand', cls='', flip=False, wea
     hp = iso(x, y, hz)
     o.append(f'<ellipse cx="{hp[0]:.2f}" cy="{hp[1]:.2f}" rx="{h*HEAD*0.46:.2f}" '
              f'ry="{h*HEAD*0.56:.2f}" fill="{C_FILL}" stroke="{C_EDGE}" stroke-width="{W_INNER}"/>')
-    # 帽子・ヘルメットのつば（wear を渡さなければ従来どおり）
-    if wear == 'suit':
+    # かぶりもの（wear を渡さなければ従来どおり）
+    hh = h * HEAD
+    if wear in ('suit', 'office', 'casual'):
         pass                                    # 執務・商談はかぶりものを描かない
-    elif wear == 'cap':
-        # 衛生帽：頭頂を覆い、後ろに垂れをつける
-        o.append(line((x - h * HEAD * .52 * fy - h * HEAD * .52 * fx, y - h * HEAD * .52 * fx - h * HEAD * .52 * fy, hz + h * HEAD * .34),
-                      (x + h * HEAD * .52 * fy + h * HEAD * .52 * fx, y + h * HEAD * .52 * fx + h * HEAD * .52 * fy, hz + h * HEAD * .34),
+    elif wear == 'clean':
+        # 衛生帽：頭頂を覆い、後ろに垂れ、口元にマスクの線
+        o.append(line((x - hh * .52 * fy - hh * .52 * fx, y - hh * .52 * fx - hh * .52 * fy, hz + hh * .34),
+                      (x + hh * .52 * fy + hh * .52 * fx, y + hh * .52 * fx + hh * .52 * fy, hz + hh * .34),
                       C_EDGE, W_INNER))
-        o.append(line((x - h * HEAD * .5 * gx, y - h * HEAD * .5 * gy, hz + h * HEAD * .3),
-                      (x - h * HEAD * .5 * gx, y - h * HEAD * .5 * gy, hz - h * HEAD * .5),
-                      C_EDGE, W_HAIR))
+        o.append(line((x - hh * .5 * gx, y - hh * .5 * gy, hz + hh * .3),
+                      (x - hh * .5 * gx, y - hh * .5 * gy, hz - hh * .5), C_EDGE, W_HAIR))
+        o.append(line((x - hh * .46 * fy + hh * .42 * gx, y - hh * .46 * fx + hh * .42 * gy, hz - hh * .18),
+                      (x + hh * .46 * fy + hh * .42 * gx, y + hh * .46 * fx + hh * .42 * gy, hz - hh * .18),
+                      C_INNER, W_HAIR))
+    elif wear in ('work', 'vis'):
+        # キャップ：つばは前だけ。ヘルメットとは別物として描く。
+        o.append(line((x - hh * .5 * fy, y - hh * .5 * fx, hz + hh * .28),
+                      (x + hh * .5 * fy, y + hh * .5 * fx, hz + hh * .28), C_EDGE, W_INNER))
+        o.append(line((x, y, hz + hh * .24),
+                      (x + hh * .95 * gx, y + hh * .95 * gy, hz + hh * .14), C_EDGE, W_HAIR))
+    elif wear == 'helmet':
+        # ヘルメット：つばは全周。あご紐まで描く（車両動線のある場所の保護具）。
+        o.append(line((x - hh * .56 * fy - hh * .56 * fx, y - hh * .56 * fx - hh * .56 * fy, hz + hh * .22),
+                      (x + hh * .56 * fy + hh * .56 * fx, y + hh * .56 * fx + hh * .56 * fy, hz + hh * .22),
+                      C_EDGE, W_INNER))
+        o.append(line((x - hh * .5 * gx, y - hh * .5 * gy, hz + hh * .2),
+                      (x + hh * .62 * gx, y + hh * .62 * gy, hz + hh * .1), C_EDGE, W_HAIR))
+        o.append(line((x - hh * .34 * fy, y - hh * .34 * fx, hz - hh * .1),
+                      (x + hh * .34 * fy, y + hh * .34 * fx, hz - hh * .1), C_HELP, W_HAIR))
     else:
-        o.append(line((x - h * HEAD * .5 * fy - h * HEAD * .5 * fx, y - h * HEAD * .5 * fx - h * HEAD * .5 * fy, hz + h * HEAD * .25),
-                      (x + h * HEAD * .5 * fy + h * HEAD * .5 * fx, y + h * HEAD * .5 * fx + h * HEAD * .5 * fy, hz + h * HEAD * .25),
+        o.append(line((x - hh * .5 * fy - hh * .5 * fx, y - hh * .5 * fx - hh * .5 * fy, hz + hh * .25),
+                      (x + hh * .5 * fy + hh * .5 * fx, y + hh * .5 * fx + hh * .5 * fy, hz + hh * .25),
                       C_EDGE, W_HAIR))
 
     # --- 腕と持ち物 ---

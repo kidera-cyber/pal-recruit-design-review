@@ -41,10 +41,20 @@ E = html.escape
 
 # ---------- 共通チャンク ----------------------------------------------------
 
+# ===== FONT-ASYNC v1 START：Noto Sans JP の css2 は 570KB 超（gz 152KB）あり、
+# render-blocking のままだと 4G で FCP を約 3 秒まで押し下げていた。
+# Lato（2.5KB）だけ同期で読み、日本語は非同期にして描画を先に通す。
+# ウェイト指定・display=swap・フォールバックは変更しない。JS 無効時は noscript で従来どおり。
+_JP = ('https://fonts.googleapis.com/css2?family=Noto+Sans+JP'
+       ':wght@400;500;700;800&display=swap')
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-         '<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900'
-         '&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">')
+         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2'
+         '?family=Lato:wght@400;700;900&display=swap">\n'
+         '<link rel="stylesheet" media="print" onload="this.media=\'all\';this.onload=null" '
+         'href="' + _JP + '">\n'
+         '<noscript><link rel="stylesheet" href="' + _JP + '"></noscript>')
+# ===== FONT-ASYNC v1 END =====
 
 NAV = [('home.html', 'ホーム', 'HOME'), ('about.html', 'PALを知る', 'ABOUT'),
        ('work.html', '仕事を知る', 'WORK'), ('people.html', '人を知る', 'PEOPLE'),

@@ -72,6 +72,33 @@
 
   function eachVideo(fn) { Object.keys(videos).forEach(function (k) { fn(videos[k]); }); }
 
+  /* ===== FV-VIDEO-DEFER v1 START =====
+     文字内動画3本は preload="none" で置いてあり、ここで初めて読み始める。
+     表示順を「ナビ → キャッチコピー → CTA → 背景の設計図 → 文字内動画」に
+     固定するため、ページの load（＝設計図SVGを含む初期表示の完了）を待ち、
+     さらに手すきの時間に回す。読めるまで文字は通常のテキストのまま出る
+     （drawGlyphs が readyState<2 の間は .is-ready を付けない）。
+     動画そのもの・文字のデザインは変更していない。 ===== */
+  var videoStarted = false;
+  function startVideos() {
+    if (videoStarted) { return; }
+    videoStarted = true;
+    eachVideo(function (v) {
+      if (!v) { return; }
+      /* load() は呼ばない。preload を上げたうえで下の applyVideoState() の
+         play() に任せると、取得が1本につき1回で済む（load() を挟むと2回になる）。 */
+      try { v.preload = 'auto'; } catch (e) { /* 読めなければ文字のまま */ }
+    });
+    applyVideoState();
+  }
+  function whenIdle(fn) {
+    if (window.requestIdleCallback) { window.requestIdleCallback(fn, { timeout: 2000 }); }
+    else { window.setTimeout(fn, 400); }
+  }
+  if (document.readyState === 'complete') { whenIdle(startVideos); }
+  else { window.addEventListener('load', function () { whenIdle(startVideos); }, { once: true }); }
+  /* ===== FV-VIDEO-DEFER v1 END ===== */
+
   /* 画面外・非表示タブでは背景のCSSアニメーションも止める。
      animation-play-state:paused なので、戻ったときに座標が飛ばず続きから動く。 */
   function applyIdleState() {

@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 ROOT = os.path.dirname(HERE)
 
+import svg_min                                   # noqa: E402
 import xv_bbox                                   # noqa: E402
 import xv_scenes                                 # noqa: E402
 import xv_wires                                  # noqa: E402
@@ -673,6 +674,13 @@ def ensure_assets(html):
 
 def main():
     block, css_text, js_text = build()
+    # ===== XV-SVG-MIN v1 START =====
+    # バイト数の整理のみ。構成・図の中身・動きは変えない。
+    # クラス名は残す（CSSアニメーションが xv3-* を指している）。
+    # fill="none" の root 集約はしない：このセクションは <svg> が複数あり、
+    # 1つの root にまとめられないため。
+    block = svg_min.minify(block, keep_class=True, hoist_fill_none=False)
+    # ===== XV-SVG-MIN v1 END =====
     html = open(SRC_HTML, encoding='utf-8').read()
     new = ensure_assets(splice(html, block))
 

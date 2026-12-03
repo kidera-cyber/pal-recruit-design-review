@@ -23,7 +23,9 @@ import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 
-import fv_scene, fv_anim
+import fv_scene
+import fv_anim
+import svg_min
 
 HTML = os.path.join(ROOT, 'site', 'redesign', 'newtop-c-v2.html')
 CSS = os.path.join(ROOT, 'site', 'redesign', 'assets', 'css', 'pal-home-fv.css')
@@ -65,7 +67,15 @@ def recolor(svg):
 
 
 def main():
-    svg = recolor(fv_scene.build())
+    # ===== FV-SVG-MIN v1 START =====
+    # 設計図のバイト数を減らす。絵は一切簡略化しない（形・線・階層・色はそのまま）。
+    # クラス名は残す：CSSアニメーションが palfv-* を指しているため、落とすと動きが止まる。
+    # <animateMotion> を直接ぶら下げた属性なし <g> も残す（親を外すと動く対象が変わる）。
+    # 「固定部分を外部SVG化し、可動部だけインラインに残す」案は採らない。
+    #   描画順（painter's algorithm）が x+y の通し順で前後関係を作っているため、
+    #   2つに割ると重なり（AGVがラックの手前／奥に入る関係）が崩れる。
+    svg = svg_min.minify(recolor(fv_scene.build()), keep_class=True)
+    # ===== FV-SVG-MIN v1 END =====
     css = fv_anim.css()
     print(f'  SVG : {len(svg):,} bytes')
     print(f'  CSS : {len(css):,} bytes')
@@ -92,7 +102,7 @@ def main():
     print('  背景の濃い色：', ', '.join('#' + d for d in darks) if darks else 'なし（純黒・濃色は不使用）')
 
     html = open(HTML, encoding='utf-8').read()
-    cur = re.search(r'<svg class="palfv__map".*?</svg>', html, re.S)
+    cur = re.search(r'<svg\b[^>]*class="palfv__map".*?</svg>', html, re.S)
     same_svg = bool(cur) and cur.group(0) == svg
 
     cssfile = open(CSS, encoding='utf-8').read()

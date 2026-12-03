@@ -80,10 +80,16 @@
     });
   });
 
-  // 図版の先読み。非選択の職種は display:none なので lazy のまま読み込まれない。
-  //   ・この節が画面に近づいたら、手すきの時間に残りを読んでおく
-  //     （ここまで来ない人には読み込ませない）
+  // ===== CI-PREFETCH v2 START：図版の先読み =====
+  //  非選択の職種は display:none なので lazy のまま読み込まれない。切り替えの
+  //  たびに待たせないよう、邪魔にならない時間に読んでおく。
+  //   ・初期表示とは競合させない（load のあと、さらに手すきの時間に回す）
+  //   ・この節が画面に近づくまで読まない（ここまで来ない人には読み込ませない）
+  //   ・読む順は「選択中 → その隣 → 外側へ」。次に押される可能性が高い順。
   //   ・行に触れた／フォーカスが乗った時点で、その職種の1枚を先に読む
+  //   ・通信節約（Save-Data）のときは一括先読みをしない。触れた1枚だけ読む。
+  //   ・低速回線（2g / slow-2g）も一括はしない。3g は隣の2枚までにとどめる。
+  //   ・Network Information API が無いブラウザでは、従来どおり全部読む。
   //  読み込み済みの図版はブラウザのキャッシュから再利用され、二重には取りに行かない。
   var warmed = {};
   function warmOne(im) {
@@ -92,7 +98,47 @@
     var pre = new Image();
     pre.src = im.src;
   }
-  function warmAll() { imgs.forEach(warmOne); }
+
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+  function saveData() { return !!(conn && conn.saveData); }
+  function budget() {
+    // 一括先読みで読む枚数。API が無ければ全部。
+    if (saveData()) { return 0; }
+    var t = conn && conn.effectiveType;
+    if (t === 'slow-2g' || t === '2g') { return 0; }
+    if (t === '3g') { return 2; }
+    return imgs.length;
+  }
+
+  // 選択中を起点に、近い順（右・左・右…）で並べ替える
+  function orderFromCurrent() {
+    var cur = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].classList.contains('is-on')) { cur = i; break; }
+    }
+    var seq = [], n = rows.length;
+    for (var d = 0; d <= n; d++) {
+      if (d === 0) { seq.push(cur); continue; }
+      if (cur + d < n) { seq.push(cur + d); }
+      if (cur - d >= 0) { seq.push(cur - d); }
+    }
+    return seq.map(function (i) {
+      var det = detailOf(rows[i].getAttribute('data-k'));
+      return det && det.querySelector('.ci__svg');
+    });
+  }
+
+  function warmNearby() {
+    var b = budget();
+    if (b <= 0) { return; }
+    var list = orderFromCurrent(), used = 0;
+    for (var i = 0; i < list.length && used < b + 1; i++) {
+      var im = list[i];
+      if (!im || warmed[im.src]) { continue; }
+      warmOne(im);
+      used++;
+    }
+  }
 
   rows.forEach(function (r) {
     function hint() { var d = detailOf(r.getAttribute('data-k')); warmOne(d && d.querySelector('.ci__svg')); }
@@ -105,13 +151,22 @@
     if (window.requestIdleCallback) { window.requestIdleCallback(fn, { timeout: 2500 }); }
     else { window.setTimeout(fn, 1200); }
   }
+  var near = false;
   function nearby() {
-    if (!window.IntersectionObserver) { idle(warmAll); return; }
+    function arrive() { near = true; idle(warmNearby); }
+    if (!window.IntersectionObserver) { arrive(); return; }
     var io = new IntersectionObserver(function (es) {
-      if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); idle(warmAll); }
+      if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); arrive(); }
     }, { rootMargin: '600px 0px' });
     io.observe(root);
   }
+  // 職種を切り替えたら、新しい選択の隣を読んでおく（3g で2枚ずつ広げる）
+  root.addEventListener('click', function () { if (near) { idle(warmNearby); } });
+  // 回線状態が変わったら、そのときの条件でもう一度判断する
+  if (conn && conn.addEventListener) {
+    conn.addEventListener('change', function () { if (near) { idle(warmNearby); } });
+  }
   if (document.readyState === 'complete') { nearby(); }
   else { window.addEventListener('load', nearby, { once: true }); }
+  // ===== CI-PREFETCH v2 END =====
 })();

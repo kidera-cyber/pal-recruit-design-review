@@ -9,7 +9,15 @@
 <link rel="canonical" href="../../../jobs/openings/suma-manager/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+<!-- ===== FONT-ASYNC v1 START：Noto Sans JP の css2 は 570KB 超（gz 152KB）あり、
+     render-blocking のままだと 4G で FCP を約 3 秒まで押し下げていた。
+     Lato（2.5KB）だけ同期で読み、日本語は非同期にして描画を先に通す。
+     ウェイト指定・display=swap・フォールバック（Hiragino / Yu Gothic）は変更しない。
+     JS 無効時は noscript で従来どおり同期読み込みになる。 ===== -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all';this.onload=null" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap"></noscript>
+<!-- ===== FONT-ASYNC v1 END ===== -->
 <link rel="stylesheet" href="../../../assets/css/style.css?v=logo1">
 <link rel="stylesheet" href="../../assets/css/system-h.css">
 <!-- ===== WHITE-EDITORIAL v1：採用サイト共通の白基調デザイン（A案）。

@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 ROOT = os.path.dirname(HERE)
 
 import ci_scenes                                   # noqa: E402
+import svg_min                                   # noqa: E402
 import xv_bbox                                     # noqa: E402
 
 HTML = os.path.join(ROOT, 'site/redesign/newtop-c-v2.html')
@@ -105,44 +106,10 @@ def _clean(svg):
     return svg
 
 
-def _r1(m):
-    """座標は小数第1位まで。1単位＝約3pxで表示するので、0.05単位＝0.16px の誤差。
-       線の太さは別扱いにして、太さの階層（.3/.4/.62/.95/1.3）を壊さない。"""
-    v = round(float(m.group()), 1)
-    t = f'{v:.1f}'
-    t = t.rstrip('0').rstrip('.')
-    return t if t not in ('', '-', '-0') else '0'
-
-
+# 整理は tools/svg_min.py（FVの設計図と共用）。絵そのものは簡略化しない。
+# ここでは class を落としてよい（外部ファイルの <img> なのでページのCSSは届かない）。
 def _minify(svg):
-    """生成物の整理。絵そのものは簡略化しない（形・線・階層は一切削らない）。
-       ・属性を持たない <g> ……… 入れ子の目印として出しているだけなので外す
-       ・座標の桁 ……………………… 小数第1位まで
-       ・空白 ………………………… タグ間の余分な空白を詰める"""
-    # 属性のない <g> とその対になる </g> を外す
-    out, stack = [], []
-    for tok in re.split(r'(<[^>]*>)', svg):
-        if tok.startswith('<g>'):
-            stack.append(False)
-            continue
-        if tok.startswith('<g '):
-            stack.append(True)
-        elif tok.startswith('</g>'):
-            if stack and not stack.pop():
-                continue
-        out.append(tok)
-    svg = ''.join(out)
-    # 線の太さは丸めずに残す
-    parts = re.split(r'(stroke-width="[^"]*")', svg)
-    for i in range(0, len(parts), 2):
-        parts[i] = re.sub(r'-?\d+\.\d+', _r1, parts[i])
-    svg = ''.join(parts)
-    svg = re.sub(r'>\s+<', '><', svg)
-    # いちばん多い fill="none" を root にまとめる。
-    # 塗りのある要素はすべて自分で fill を持っているので、継承しても見た目は変わらない。
-    svg = svg.replace(' fill="none"', '')
-    svg = svg.replace('<svg ', '<svg fill="none" ', 1)
-    return svg
+    return svg_min.minify(svg, keep_class=False)
 
 
 def scenes():
@@ -166,11 +133,25 @@ def scenes():
 
 
 # ------------------------------------------------------------------ HTML
-def job_count():
-    """公開中の求人件数。職種（領域）数9とは別物なので、数え方を取り違えない。"""
+def job_counts():
+    """求人の件数。3つの数が別物なので、取り違えないよう分けて返す。
+
+       ・掲載   … サイトに載っている求人の総数（jobs.json の件数）
+       ・受付中 … いま応募を受け付けている求人（accepting=true）
+       ・予定   … 掲載はしているがまだ受け付けていない求人（listing_state='soon'）
+
+       職種（領域）数の9とも、CAREER INDEX の募集状況（募集中6／なし2／予定1）とも
+       別の数え方なので、「職種の募集中6」と「求人の掲載12」を混ぜて書かないこと。
+       数は必ず entry/jobs.json から読む（PRM が書き出す公開用データ）。
+       件数をこのファイルに直接書かない。"""
     try:
         d = json.load(open(JOBS, encoding='utf-8'))
-        return len(d) if isinstance(d, list) else len(d.get('jobs', d))
+        rows = d if isinstance(d, list) else d.get('jobs', [])
+        if not rows:
+            return None
+        acc = sum(1 for r in rows if r.get('accepting'))
+        soon = sum(1 for r in rows if r.get('listing_state') == 'soon')
+        return {'total': len(rows), 'accepting': acc, 'soon': soon}
     except Exception:
         return None
 
@@ -196,7 +177,7 @@ def img_tag(r, i, px):
 
 
 def html_block(svgs, px):
-    n = job_count()
+    n = job_counts()
     o = []
     o.append('<!-- ===== CAREER INDEX v1 START：9職種セクションの作り直し =====\n'
              '  【廃止】円形の相関図（同心円＋職種名の点）。職種間の連携は CROSSOVER で扱う。\n'
@@ -225,7 +206,12 @@ def html_block(svgs, px):
     o.append('<span class="ci__countno en" aria-hidden="true">09</span>')
     o.append('<span class="ci__countlab">職種<span class="ci__countsub">Fields</span></span>')
     if n:
-        o.append(f'<span class="ci__countjobs">募集中の求人 <b>{n}</b> 件'
+        # 「掲載」と「応募受付中」は別の数。片方だけ書くと jobs.html と食い違う。
+        note = [f'応募受付中 {n["accepting"]} 件']
+        if n['soon']:
+            note.append(f'募集予定 {n["soon"]} 件')
+        o.append(f'<span class="ci__countjobs">掲載中の求人 <b>{n["total"]}</b> 件'
+                 f'<span class="ci__countnote">（{"／".join(note)}）</span>'
                  f'<a class="ci__countlink" href="jobs.html">募集職種を見る</a></span>')
     o.append('</p>')
     o.append('</div>')
@@ -313,6 +299,7 @@ def css(ratio):
   text-transform:uppercase;color:var(--ci-sub)}}
 .ci__countjobs{{margin-left:auto;font-size:12.5px;color:var(--ci-sub);line-height:1.9}}
 .ci__countjobs b{{font-size:17px;color:var(--ci-ink);margin:0 2px}}
+.ci__countnote{{display:block;font-size:11.5px;color:var(--ci-sub);letter-spacing:.01em}}
 .ci__countlink{{display:block;color:var(--ci-red);text-decoration:underline;font-size:12px}}
 .ci__countlink:hover{{text-decoration:none}}
 
@@ -515,10 +502,16 @@ JS_SRC = """/* ============================================================
     });
   });
 
-  // 図版の先読み。非選択の職種は display:none なので lazy のまま読み込まれない。
-  //   ・この節が画面に近づいたら、手すきの時間に残りを読んでおく
-  //     （ここまで来ない人には読み込ませない）
+  // ===== CI-PREFETCH v2 START：図版の先読み =====
+  //  非選択の職種は display:none なので lazy のまま読み込まれない。切り替えの
+  //  たびに待たせないよう、邪魔にならない時間に読んでおく。
+  //   ・初期表示とは競合させない（load のあと、さらに手すきの時間に回す）
+  //   ・この節が画面に近づくまで読まない（ここまで来ない人には読み込ませない）
+  //   ・読む順は「選択中 → その隣 → 外側へ」。次に押される可能性が高い順。
   //   ・行に触れた／フォーカスが乗った時点で、その職種の1枚を先に読む
+  //   ・通信節約（Save-Data）のときは一括先読みをしない。触れた1枚だけ読む。
+  //   ・低速回線（2g / slow-2g）も一括はしない。3g は隣の2枚までにとどめる。
+  //   ・Network Information API が無いブラウザでは、従来どおり全部読む。
   //  読み込み済みの図版はブラウザのキャッシュから再利用され、二重には取りに行かない。
   var warmed = {};
   function warmOne(im) {
@@ -527,7 +520,47 @@ JS_SRC = """/* ============================================================
     var pre = new Image();
     pre.src = im.src;
   }
-  function warmAll() { imgs.forEach(warmOne); }
+
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+  function saveData() { return !!(conn && conn.saveData); }
+  function budget() {
+    // 一括先読みで読む枚数。API が無ければ全部。
+    if (saveData()) { return 0; }
+    var t = conn && conn.effectiveType;
+    if (t === 'slow-2g' || t === '2g') { return 0; }
+    if (t === '3g') { return 2; }
+    return imgs.length;
+  }
+
+  // 選択中を起点に、近い順（右・左・右…）で並べ替える
+  function orderFromCurrent() {
+    var cur = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].classList.contains('is-on')) { cur = i; break; }
+    }
+    var seq = [], n = rows.length;
+    for (var d = 0; d <= n; d++) {
+      if (d === 0) { seq.push(cur); continue; }
+      if (cur + d < n) { seq.push(cur + d); }
+      if (cur - d >= 0) { seq.push(cur - d); }
+    }
+    return seq.map(function (i) {
+      var det = detailOf(rows[i].getAttribute('data-k'));
+      return det && det.querySelector('.ci__svg');
+    });
+  }
+
+  function warmNearby() {
+    var b = budget();
+    if (b <= 0) { return; }
+    var list = orderFromCurrent(), used = 0;
+    for (var i = 0; i < list.length && used < b + 1; i++) {
+      var im = list[i];
+      if (!im || warmed[im.src]) { continue; }
+      warmOne(im);
+      used++;
+    }
+  }
 
   rows.forEach(function (r) {
     function hint() { var d = detailOf(r.getAttribute('data-k')); warmOne(d && d.querySelector('.ci__svg')); }
@@ -540,15 +573,24 @@ JS_SRC = """/* ============================================================
     if (window.requestIdleCallback) { window.requestIdleCallback(fn, { timeout: 2500 }); }
     else { window.setTimeout(fn, 1200); }
   }
+  var near = false;
   function nearby() {
-    if (!window.IntersectionObserver) { idle(warmAll); return; }
+    function arrive() { near = true; idle(warmNearby); }
+    if (!window.IntersectionObserver) { arrive(); return; }
     var io = new IntersectionObserver(function (es) {
-      if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); idle(warmAll); }
+      if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); arrive(); }
     }, { rootMargin: '600px 0px' });
     io.observe(root);
   }
+  // 職種を切り替えたら、新しい選択の隣を読んでおく（3g で2枚ずつ広げる）
+  root.addEventListener('click', function () { if (near) { idle(warmNearby); } });
+  // 回線状態が変わったら、そのときの条件でもう一度判断する
+  if (conn && conn.addEventListener) {
+    conn.addEventListener('change', function () { if (near) { idle(warmNearby); } });
+  }
   if (document.readyState === 'complete') { nearby(); }
   else { window.addEventListener('load', nearby, { once: true }); }
+  // ===== CI-PREFETCH v2 END =====
 })();
 """
 
@@ -626,7 +668,9 @@ def main():
     print(f'  HTML : {len(block):,} bytes')
     print(f'  CSS  : {len(css_text):,} bytes')
     print(f'  JS   : {len(JS_SRC):,} bytes')
-    print(f'  求人件数（entry/jobs.json）: {job_count()} 件')
+    _c = job_counts()
+    print('  求人件数（entry/jobs.json）: 掲載 %d 件／応募受付中 %d 件／募集予定 %d 件'
+          % (_c['total'], _c['accepting'], _c['soon']) if _c else '  求人件数: 取得できず')
 
     if '--apply' in sys.argv:
         os.makedirs(IMGDIR, exist_ok=True)

@@ -139,11 +139,11 @@ def s_clean():
     o.append(floor_mark(8, 48, 66, 30))
     o.append(pressure_washer(66, 54))
     o.append(hose((68, 57, 10), (46.4, 52.5, 12.5), sag=7.0))
-    o.append(_p(44, 54, h=21, facing='y', pose='wand', wear='cap', flip=True))
+    o.append(_p(44, 54, h=21, facing='y', pose='wand', wear='clean', flip=True))
     o.append(spray((44, 43.3, 5.7), (44, 36.0, 2.2)))
 
     # --- もう一人：ラインの上面をブラシとホースで洗う ---
-    o.append(_p(84, 40, h=21, facing='y', pose='wand', wear='cap', flip=True))
+    o.append(_p(84, 40, h=21, facing='y', pose='wand', wear='clean', flip=True))
     o.append(spray((84, 29.3, 5.7), (84, 22.0, 6.5)))
     o.append(hose((70, 57, 10), (86.4, 38.5, 12.5), sag=6.0))
 
@@ -154,8 +154,8 @@ def s_clean():
     o.append(cleancart(60, 70))
 
     # --- 計画を見ながら、複数の現場の段取りを決める ---
-    o.append(_p(26, 70, h=21, facing='x', pose='clipboard', wear='cap'))
-    o.append(_p(92, 72, h=21, facing='x', pose='carry', wear='cap'))
+    o.append(_p(26, 70, h=21, facing='x', pose='clipboard', wear='clean'))
+    o.append(_p(92, 72, h=21, facing='x', pose='carry', wear='clean'))
     return ''.join(o)
 
 
@@ -189,13 +189,13 @@ def s_fde():
     o.append(callout(22, 36, 8, r=10.0, to=(-18, -14)))
 
     # --- 手前：現場で拾ったことを、その場で要件に起こす ---
-    o.append(_p(32, 58, h=24, facing='x', pose='tablet', wear='vis'))
+    o.append(_p(30, 58, h=24, facing='x', pose='tablet', wear='vis'))
+    o.append(_p(48, 60, h=22, facing='x', pose='talk', wear='work', flip=True))
     o.append(crate_stack(6, 62, 0, n=3, s=8.0, h=4.8))
-    o.append(table(60, 58, w=42, d=20, h=12))
-    o.append(_sheet(66, 62, 12.2, 26, 13, rows=3, cols=4,
-                    red=[(69, 73), (87, 73), (87, 65)]))
+    o.append(table(64, 58, w=38, d=20, h=12))
+    o.append(_sheet(69, 62, 12.2, 26, 13, rows=3, cols=4,
+                    red=[(72, 73), (90, 73), (90, 65)]))
     o.append(laptop(94, 62, 12.2))
-    o.append(_p(78, 78, h=23, facing='y', pose='sit_talk', wear='vis', flip=True))
     o.append(kiosk(110, 60, h=17, w=12, inner=c_flow(n=3)))
 
     # --- 現場 → FDE → 技術の要件 ---
@@ -218,11 +218,11 @@ def s_system():
     o.append(server_rack(115, 24))
 
     # --- 主役：設計・実装・検証の机 ---
-    o.append(_p(14, 22, h=22, facing='y', pose='sit', wear='suit'))
-    o.append(_p(34, 22, h=22, facing='y', pose='sit_talk', wear='suit'))
+    o.append(_p(14, 22, h=22, facing='y', pose='sit', wear='casual'))
+    o.append(_p(34, 22, h=22, facing='y', pose='sit_talk', wear='casual'))
     o.append(desk(2, 30, w=48, d=18, h=12,
                   screens=(c_plan(route=False, dock=False), c_code(), c_line())))
-    o.append(_p(14, 54, h=22, facing='y', pose='sit', wear='suit'))
+    o.append(_p(14, 54, h=22, facing='y', pose='sit', wear='casual'))
     o.append(desk(2, 62, w=38, d=18, h=12, screens=(c_code(), c_flow(n=3))))
     o.append(cabinet(2, 2, w=13, d=9, h=24, shelves=3, doors=True))
 
@@ -254,9 +254,9 @@ def s_dts():
     o.append(floor_mark(2, 28, 52, 18))
     o.append(rollcage(6, 30))
     o.append(rollcage(22, 30))
-    o.append(_p(16, 44, h=21, facing='x', pose='push', wear='vis'))
+    o.append(_p(16, 44, h=21, facing='x', pose='push', wear='helmet'))
     o.append(rollcage(22, 42))
-    o.append(_p(40, 34, h=21, facing='y', pose='scan', wear='vis'))
+    o.append(_p(40, 34, h=21, facing='y', pose='scan', wear='helmet'))
     o.append(pallet_stack(2, 58, n=2, w=18, d=13))
     o.append(rollcage(26, 62))
     o.append(crate_stack(44, 64, 0, n=3, s=8.0, h=4.8))
@@ -264,7 +264,7 @@ def s_dts():
     # --- 構内の走行路と、出ていく車。運行を組む人 ---
     o.append(route([(2, 52), (124, 52)], dash='9 6'))
     o.append(line((2, 56, .3), (124, 56, .3), C_HELP, W_HAIR, dash='4 7'))
-    o.append(_p(76, 38, h=21, facing='x', pose='clipboard', wear='vis'))
+    o.append(_p(76, 38, h=21, facing='x', pose='clipboard', wear='work'))
     o.append(truck(66, 58, axis='x', length=56, cab=18, h=20, detail=True))
     return ''.join(o)
 
@@ -325,8 +325,8 @@ def s_mkt():
     o.append(cabinet(108, 4, w=13, d=9, h=22, shelves=3))
 
     # --- 主役：制作デスク（ワイヤーフレーム・推移・ファネル） ---
-    o.append(_p(16, 22, h=22, facing='y', pose='sit', wear='suit'))
-    o.append(_p(38, 22, h=22, facing='y', pose='sit_talk', wear='suit'))
+    o.append(_p(16, 22, h=22, facing='y', pose='sit', wear='office'))
+    o.append(_p(38, 22, h=22, facing='y', pose='sit_talk', wear='office'))
     o.append(desk(4, 30, w=50, d=20, h=12, pen=True,
                   screens=(c_wire(cards=2), c_line(), c_funnel())))
     o.append(cabinet(4, 2, w=13, d=9, h=22, shelves=3))
@@ -337,13 +337,13 @@ def s_mkt():
     o.append(table(88, 56, w=32, d=16, h=12))
     o.append(laptop(92, 62, 12.2))
     o.append(_sheet(106, 60, 12.2, 11, 8, rows=3, cols=2))
-    o.append(_p(80, 72, h=22, facing='x', pose='talk', wear='suit'))
+    o.append(_p(80, 72, h=22, facing='x', pose='talk', wear='office'))
 
     # --- 反応を見て、つくり直す ---
     o.append(crate_stack(10, 60, 0, n=2, s=8.0, h=4.6))
     o.append(table(22, 62, w=30, d=15, h=12))
     o.append(_sheet(26, 66, 12.2, 20, 8, rows=2, cols=3))
-    o.append(_p(38, 78, h=22, facing='y', pose='clipboard', wear='suit', flip=True))
+    o.append(_p(38, 78, h=22, facing='y', pose='clipboard', wear='office', flip=True))
     o.append(link((60, 7, 34), (70, 56, 23), lift=18, color=RED, w=.6, dash='4 3'))
     o.append(link((70, 56, 23), (94, 56, 18), lift=10, color=C_HELP, w=.55))
     return ''.join(o)
@@ -406,19 +406,19 @@ def s_corp():
     # --- 面談のブース ---
     o.append(partition(26, 20, 46, axis='x', h=17))
     o.append(partition(26, 20, 26, axis='y', h=17))
-    o.append(_p(44, 26, h=22, facing='y', pose='sit', wear='suit'))
+    o.append(_p(44, 26, h=22, facing='y', pose='sit', wear='office'))
     o.append(table(36, 34, w=28, d=14, h=12))
     o.append(laptop(40, 39, 12.2))
     o.append(_p(48, 52, h=22, facing='y', pose='sit_talk', wear='suit', flip=True))
 
     # --- 社内からの相談を受けるカウンター ---
     o.append(counter(84, 32, w=34, d=11, h=14))
-    o.append(_p(102, 26, h=22, facing='y', pose='talk', wear='suit'))
-    o.append(_p(98, 54, h=22, facing='y', pose='point', wear='suit', flip=True))
+    o.append(_p(102, 26, h=22, facing='y', pose='talk', wear='office'))
+    o.append(_p(98, 54, h=22, facing='y', pose='point', wear='office', flip=True))
     o.append(cabinet(110, 62, w=13, d=9, h=20, shelves=3))
 
     # --- 管理業務の机 ---
-    o.append(_p(14, 56, h=22, facing='y', pose='sit', wear='suit'))
+    o.append(_p(14, 56, h=22, facing='y', pose='sit', wear='office'))
     o.append(desk(2, 64, w=42, d=16, h=12, screens=(c_matrix(4, 5), c_rows(6))))
     o.append(crate_stack(68, 70, 0, n=2, s=8.0, h=4.8))
     return ''.join(o)
