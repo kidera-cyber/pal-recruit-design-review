@@ -100,12 +100,17 @@
         <ul id="pfErrorList"></ul>
       </div>
 
-    <!-- ===== ENTRY FORM v1 START：応募フォーム（職種別）
-         受け付ける項目は、氏名・フリガナ・メール・電話・同意（必須）と
-         きっかけ・連絡事項（任意）のみ。ファイル添付の仕組みは持たない。 ===== -->
+    <!-- ===== ENTRY FORM v2 START：応募フォーム（職種別）
+         必須は 氏名・フリガナ・メール・電話・同意 のみ。
+         任意は きっかけ／連絡事項 と、SECTION 02-03 の経験・希望条件。
+         任意項目が 1 つも入力されていなくても応募できる。
+         ファイル添付の仕組みは持たない。 ===== -->
     <div class="pstep is-active" id="pfStep1">
       <h2 class="shead" tabindex="-1">応募内容を入力する</h2>
-      <form class="pform" id="pform" data-kind="entry" data-job-slug="fde-leader" data-job-code="PAL-0004" data-complete="complete.html" novalidate>
+      <form class="pform" id="pform" data-kind="entry" data-job-slug="fde-leader" data-job-code="PAL-0004" data-complete="complete.html" data-extra-fields="entry_employment_status,entry_education,entry_career,entry_skills,entry_motivation,entry_self_pr,entry_start_option,entry_start_date,entry_desired_conditions,entry_contact_time" data-fields-version="entry-v2-2026-12" novalidate>
+        <div class="pgroup" id="grp-01">
+          <h3 class="pgroup__t">基本情報</h3>
+          <p class="pfold__lead">ご連絡に必要な情報です。</p>
         <div class="pform__row">
           <label class="pform__lab" for="f-name">お名前<span class="pform__req">必須</span></label>
           <input type="text" id="f-name" name="name" autocomplete="name" placeholder="例）山田 太郎" aria-describedby="err-name">
@@ -145,6 +150,120 @@
           </select>
           <p class="pform__err" id="err-heard_from"></p>
         </div>
+        </div>
+        <details class="pfold" id="fold-02">
+          <summary class="pfold__sum"><span class="pfold__t">これまでのご経験について（任意）</span><span class="pfold__hint">入力しなくても応募できます</span></summary>
+          <div class="pfold__body">
+            <p class="pfold__lead">これまでのご経験やスキルについて、差し支えない範囲でお聞かせください。すべて任意項目ですので、入力せずにご応募いただくことも可能です。</p>
+        <div class="pform__row" data-field="entry_employment_status">
+          <label class="pform__lab" for="f-entry_employment_status">現在の就業状況<span class="pform__opt">任意</span></label>
+          <select id="f-entry_employment_status" name="entry_employment_status" aria-describedby="err-entry_employment_status">
+            <option value="">選択してください</option>
+            <option value="在職中">在職中</option>
+            <option value="離職中">離職中</option>
+            <option value="学生">学生</option>
+            <option value="自営業・フリーランス">自営業・フリーランス</option>
+            <option value="その他">その他</option>
+            <option value="回答しない">回答しない</option>
+          </select>
+          <p class="pform__err" id="err-entry_employment_status"></p>
+        </div>
+        <div class="pform__row" data-field="entry_education">
+          <label class="pform__lab" for="f-entry_education">最終学歴<span class="pform__opt">任意</span></label>
+          <p class="pform__help">学校名や卒業年度の入力は不要です。</p>
+          <select id="f-entry_education" name="entry_education" aria-describedby="err-entry_education">
+            <option value="">選択してください</option>
+            <option value="中学校">中学校</option>
+            <option value="高等学校">高等学校</option>
+            <option value="専門学校">専門学校</option>
+            <option value="短期大学">短期大学</option>
+            <option value="高等専門学校">高等専門学校</option>
+            <option value="大学">大学</option>
+            <option value="大学院">大学院</option>
+            <option value="その他">その他</option>
+            <option value="回答しない">回答しない</option>
+          </select>
+          <p class="pform__err" id="err-entry_education"></p>
+        </div>
+        <div class="pform__row" data-field="entry_career">
+          <label class="pform__lab" for="f-entry_career">これまでの職歴・経歴<span class="pform__opt">任意</span></label>
+          <p class="pform__help">これまで経験されたお仕事や担当業務、経験年数などを簡単にご記入ください。正式な職務経歴書の形式でなくて構いません。</p>
+          <textarea id="f-entry_career" name="entry_career" rows="8" data-max="4000" placeholder="例）業務システムの導入支援を4年、現場ヒアリングから運用定着まで担当" aria-describedby="err-entry_career"></textarea>
+          <p class="pform__count"><span data-count-for="entry_career">0</span> / 4000 文字</p>
+          <p class="pform__err" id="err-entry_career"></p>
+        </div>
+        <div class="pform__row" data-field="entry_skills">
+          <label class="pform__lab" for="f-entry_skills">資格・免許・スキル<span class="pform__opt">任意</span></label>
+          <p class="pform__help">お持ちの資格や免許、業務で使えるソフト・機器などがあればご記入ください。応募に必須の資格ではありません。</p>
+          <textarea id="f-entry_skills" name="entry_skills" rows="5" data-max="2000" placeholder="例）SQL、Python、業務フロー作成、顧客折衝、プロジェクト管理" aria-describedby="err-entry_skills"></textarea>
+          <p class="pform__count"><span data-count-for="entry_skills">0</span> / 2000 文字</p>
+          <p class="pform__err" id="err-entry_skills"></p>
+        </div>
+        <div class="pform__row" data-field="entry_motivation">
+          <label class="pform__lab" for="f-entry_motivation">志望動機<span class="pform__opt">任意</span></label>
+          <p class="pform__help">応募のきっかけや、興味を持たれた点をお聞かせください。</p>
+          <textarea id="f-entry_motivation" name="entry_motivation" rows="6" data-max="4000" aria-describedby="err-entry_motivation"></textarea>
+          <p class="pform__count"><span data-count-for="entry_motivation">0</span> / 4000 文字</p>
+          <p class="pform__err" id="err-entry_motivation"></p>
+        </div>
+        <div class="pform__row" data-field="entry_self_pr">
+          <label class="pform__lab" for="f-entry_self_pr">自己PR<span class="pform__opt">任意</span></label>
+          <p class="pform__help">ご自身の強みや、仕事で大切にされていることなどをご記入ください。</p>
+          <textarea id="f-entry_self_pr" name="entry_self_pr" rows="6" data-max="4000" aria-describedby="err-entry_self_pr"></textarea>
+          <p class="pform__count"><span data-count-for="entry_self_pr">0</span> / 4000 文字</p>
+          <p class="pform__err" id="err-entry_self_pr"></p>
+        </div>
+          </div>
+        </details>
+        <details class="pfold" id="fold-03">
+          <summary class="pfold__sum"><span class="pfold__t">ご希望の勤務条件（任意）</span><span class="pfold__hint">入力しなくても応募できます</span></summary>
+          <div class="pfold__body">
+            <p class="pfold__lead">ご希望があればお聞かせください。入力がなくてもご応募いただけます。</p>
+        <div class="pform__row" data-field="entry_start_option">
+          <label class="pform__lab" for="f-entry_start_option">勤務開始可能日<span class="pform__opt">任意</span></label>
+          <p class="pform__help">確定していなくて構いません。</p>
+          <select id="f-entry_start_option" name="entry_start_option" aria-describedby="err-entry_start_option">
+            <option value="">選択してください</option>
+            <option value="すぐに勤務可能">すぐに勤務可能</option>
+            <option value="1か月以内">1か月以内</option>
+            <option value="3か月以内">3か月以内</option>
+            <option value="希望日を入力する">希望日を入力する</option>
+            <option value="相談したい">相談したい</option>
+            <option value="未定">未定</option>
+          </select>
+          <p class="pform__err" id="err-entry_start_option"></p>
+        </div>
+        <div class="pform__row" data-field="entry_start_date" data-show-when="entry_start_option" data-show-value="希望日を入力する" hidden>
+          <label class="pform__lab" for="f-entry_start_date">勤務開始の希望日<span class="pform__opt">任意</span></label>
+          <p class="pform__help">「希望日を入力する」を選んだ場合のみご記入ください。</p>
+          <input type="date" id="f-entry_start_date" name="entry_start_date" aria-describedby="err-entry_start_date">
+          <p class="pform__err" id="err-entry_start_date"></p>
+        </div>
+        <div class="pform__row" data-field="entry_desired_conditions">
+          <label class="pform__lab" for="f-entry_desired_conditions">希望する勤務条件<span class="pform__opt">任意</span></label>
+          <p class="pform__help">勤務地、勤務時間、働き方などのご希望があればご記入ください。</p>
+          <textarea id="f-entry_desired_conditions" name="entry_desired_conditions" rows="4" data-max="1000" aria-describedby="err-entry_desired_conditions"></textarea>
+          <p class="pform__count"><span data-count-for="entry_desired_conditions">0</span> / 1000 文字</p>
+          <p class="pform__err" id="err-entry_desired_conditions"></p>
+        </div>
+        <div class="pform__row" data-field="entry_contact_time">
+          <label class="pform__lab" for="f-entry_contact_time">ご連絡しやすい時間帯<span class="pform__opt">任意</span></label>
+          <select id="f-entry_contact_time" name="entry_contact_time" aria-describedby="err-entry_contact_time">
+            <option value="">選択してください</option>
+            <option value="指定なし">指定なし</option>
+            <option value="午前（9時〜12時）">午前（9時〜12時）</option>
+            <option value="午後（12時〜17時）">午後（12時〜17時）</option>
+            <option value="夕方以降（17時〜19時）">夕方以降（17時〜19時）</option>
+            <option value="平日のみ">平日のみ</option>
+            <option value="土日のみ">土日のみ</option>
+            <option value="メールでの連絡を希望">メールでの連絡を希望</option>
+          </select>
+          <p class="pform__err" id="err-entry_contact_time"></p>
+        </div>
+          </div>
+        </details>
+        <div class="pgroup" id="grp-04">
+          <h3 class="pgroup__t">その他連絡事項・個人情報の取り扱い</h3>
         <div class="pform__row">
           <label class="pform__lab" for="f-note">その他連絡事項<span class="pform__opt">任意</span></label>
           <p class="pform__help">ご希望の連絡時間帯や、ご質問などがあればご記入ください。</p>
@@ -159,6 +278,8 @@
           <p class="pform__err" id="err-consent"></p>
         </div>
         <p class="pform__hp" aria-hidden="true"><label>company_url<input type="text" name="company_url" tabindex="-1" autocomplete="off"></label></p>
+        <input type="hidden" name="entry_fields_version" value="entry-v2-2026-12">
+        </div>
       </form>
       <div class="pacts">
         <button class="btn btn--red btn--lg" type="button" id="pfNext">入力内容を確認する</button>
@@ -174,6 +295,16 @@
         <div><dt>メールアドレス</dt><dd data-confirm="email"></dd></div>
         <div><dt>電話番号</dt><dd data-confirm="phone"></dd></div>
         <div><dt>PALを知ったきっかけ</dt><dd data-confirm="heard_from"></dd></div>
+        <div><dt>現在の就業状況</dt><dd data-confirm="entry_employment_status"></dd></div>
+        <div><dt>最終学歴</dt><dd data-confirm="entry_education"></dd></div>
+        <div><dt>これまでの職歴・経歴</dt><dd data-confirm="entry_career"></dd></div>
+        <div><dt>資格・免許・スキル</dt><dd data-confirm="entry_skills"></dd></div>
+        <div><dt>志望動機</dt><dd data-confirm="entry_motivation"></dd></div>
+        <div><dt>自己PR</dt><dd data-confirm="entry_self_pr"></dd></div>
+        <div><dt>勤務開始可能日</dt><dd data-confirm="entry_start_option"></dd></div>
+        <div><dt>勤務開始の希望日</dt><dd data-confirm="entry_start_date"></dd></div>
+        <div><dt>希望する勤務条件</dt><dd data-confirm="entry_desired_conditions"></dd></div>
+        <div><dt>ご連絡しやすい時間帯</dt><dd data-confirm="entry_contact_time"></dd></div>
         <div><dt>その他連絡事項</dt><dd data-confirm="note"></dd></div>
         <div><dt>個人情報の取り扱い</dt><dd data-confirm="consent"></dd></div>
       </dl>
@@ -182,7 +313,7 @@
         <button class="btn btn--ghost btn--lg" type="button" id="pfBack">入力に戻る</button>
       </div>
     </div>
-    <!-- ===== ENTRY FORM v1 END ===== -->
+    <!-- ===== ENTRY FORM v2 END ===== -->
 
     <p class="entry__sec" style="margin-top:32px"><a href="index.html">ほかの募集中の求人を見る</a>　/　<a href="../contact.html">応募前に質問する（採用に関するお問い合わせ）</a></p>
   </div>

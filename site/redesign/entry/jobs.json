@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T03:03:58.421Z",
+  "generated_at": "2026-12-07T04:34:24.844Z",
   "source": "PAL RECRUIT MANAGER (local)",
   "count": 12,
   "jobs": [
@@ -24,7 +24,8 @@
       "summary": "センター運営の業務を担当します。まずは倉庫内の運営管理を中心に、人材配置や育成、業務標準化、品質管理を担当します。拠点の特性は、定量データに基づく提案・機械化などの改革推進です。",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0002",
@@ -47,7 +48,8 @@
       "summary": "休眠顧客・潜在顧客との接点をつくり直し、次の提案機会へつなげることがミッションです。メールだけで完結させず、訪問や面談で直接アプローチし、課題のデータ分析と仮説構築を行い、初回提案の方向性を整理して社",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0003",
@@ -70,7 +72,8 @@
       "summary": "自社のロボットやシステムを、顧客の現場に合わせて実装するFDEの仕事です。入社後はEラーニングなどでITやロボットの基礎を学び、1〜3ヶ月をめどに実際のシステムを触りながら、先輩との現場同行を通じて理",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0004",
@@ -93,7 +96,8 @@
       "summary": "自社のロボットやシステムを、顧客の現場に合わせて実装するFDEの仕事です。自社WMSや自動化プラットフォームのカスタマイズ・実装支援を主導し、現場で見つけた課題を開発へ還元します。技術検証や関係者との",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0005",
@@ -116,7 +120,8 @@
       "summary": "センター運営の業務を担当します。物流倉庫の機械化の推進を任されますが、入社後は基本的な作業から担います。将来的にはスタッフのマネジメントやIT部門との連携、新規拠点の立ち上げを担います。",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0006",
@@ -139,7 +144,8 @@
       "summary": "センター運営の業務を担当します。今回は新たに当社が委託を受ける拠点となるため、ゼロから立ち上げを行います。拠点の特性は、現場業務の機械化推進です。",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0007",
@@ -162,7 +168,8 @@
       "summary": "求人媒体・エージェントを活用した母集団形成、選考推進・候補者の意向醸成まで採用業務全般を担当します。マーケティング部門と連携した採用広報の強化や、AI・システムを活用した労務の効率化にも取り組みます。",
       "listing_state": "soon",
       "accept_state": "soon",
-      "accepting": false
+      "accepting": false,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0008",
@@ -185,7 +192,8 @@
       "summary": "物流倉庫への人材派遣営業を担当します。労働力の提供にとどまらず、顧客の課題に応じて自動化・省人化の提案も行います。求職者対応は営業事務が担当しているため、営業は企業への提案に専念できます。",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0009",
@@ -208,7 +216,8 @@
       "summary": "物流センターの運営管理に加えて、クライアントとの物量・価格・オペレーション交渉などの収益改善を主導します。社内の専門部隊やロボット・AIを活用して拠点の価値を高める役割です。拠点の特性は、現場業務の機",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0010",
@@ -231,7 +240,8 @@
       "summary": "自社の物流DXプロダクトの開発です。管理者向けのWebシステムと作業者向けのスマートフォンアプリが連動する仕組みを、倉庫内作業の生産性向上や配送効率化を目的につくります。PMの指示のもとで、既存プロダ",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0014",
@@ -254,7 +264,8 @@
       "summary": "",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     },
     {
       "job_code": "PAL-0015",
@@ -277,7 +288,8 @@
       "summary": "",
       "listing_state": "open",
       "accept_state": "accepting",
-      "accepting": true
+      "accepting": true,
+      "entry_hidden_fields": ""
     }
   ],
   "inquiry_categories": [
