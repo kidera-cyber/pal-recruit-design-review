@@ -9,15 +9,17 @@
 #   ・contact-complete.html       お問い合わせ受付の完了ページ
 # を生成する。jobs.json は PRM の app/scripts/export-site-jobs.mjs が書き出す。
 #
-# 応募フォームの項目は、必須＝氏名／フリガナ／メールアドレス／電話番号／個人情報同意、
-# 任意＝PALを知ったきっかけ／その他連絡事項 のみ。
-# 履歴書・職務経歴書・学歴・年収・生年月日などの項目と
-# ファイル添付の仕組みは、HTML にも JS にも持たせない。
+# 応募フォームの必須項目は、氏名／フリガナ／メールアドレス／電話番号／個人情報同意 のみ。
+# 任意項目は PALを知ったきっかけ／その他連絡事項 と、
+# ===== ENTRY EXTRA v2 ===== で追加した経験・希望条件（entry-fields.json が正本）。
+# 任意項目を 1 つも入力しなくても応募できる状態を必ず保つこと。
+# 生年月日・年齢・性別・住所・家族構成・本籍・健康状態は取得しない。
+# 履歴書／職務経歴書／顔写真のファイル添付の仕組みは、HTML にも JS にも持たせない。
 #
 #   使い方:  python3 -I tools/build_entry.py          生成
 #            python3 -I tools/build_entry.py --check  生成物と現在のファイルの一致を確認
 # ============================================================
-import json, html, os, sys, re
+import json, html, os, sys, re, io
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -38,6 +40,37 @@ CHECK = '--check' in sys.argv
 JSON_OUT = '--json' in sys.argv      # 結果を JSON で出す（PRM から呼ぶとき）
 
 E = html.escape
+
+# ============================================================
+# ===== ENTRY EXTRA v2：任意項目の定義を読み込む =====
+# 項目の正本は tools/entry-fields.json。
+# PRM 側（app/src/lib/entry-fields.json）と同じ内容で、
+# PRM が生成のたびにこのファイルへ写す。手で片方だけ直さないこと。
+# ============================================================
+_FIELDS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'entry-fields.json')
+with io.open(_FIELDS_PATH, encoding='utf-8') as _f:
+    EFDEF = json.load(_f)
+ENTRY_FIELDS_VERSION = EFDEF['version']
+EF_SECTIONS = {x['no']: x for x in EFDEF['sections']}
+EF_FIELDS = EFDEF['fields']
+EF_SHIFT_HIDDEN = EFDEF['shiftHiddenForEmployment']
+EF_EXAMPLES = EFDEF['categoryExamples']
+
+
+def ef_for(job):
+    """この求人で出す任意項目。
+    ・正社員の求人にシフト条件を並べない
+    ・選考に使わない項目は求人ごとに出さない（entry_hidden_fields）"""
+    hide = str(job.get('employment_type') or '').upper() in EF_SHIFT_HIDDEN
+    off = {x.strip() for x in str(job.get('entry_hidden_fields') or '').split(',') if x.strip()}
+    return [f for f in EF_FIELDS
+            if not (hide and f.get('shiftOnly')) and f['name'] not in off]
+
+
+def ef_example(job, key):
+    ex = EF_EXAMPLES.get(str(job.get('category_label') or '').strip())
+    return (ex or {}).get(key, '')
+
 
 # ---------- 共通チャンク ----------------------------------------------------
 
@@ -261,6 +294,90 @@ def confirm_rows(rows):
     return '\n'.join(out) + '\n'
 
 
+# ============================================================
+# ===== ENTRY EXTRA v2：任意項目の組み立て =====
+# すべて任意。未入力でも応募できる状態を崩さない。
+#   ・文字数の上限は data-max で持たせる（maxlength は使わない）
+#     → 入力途中で黙って切り捨てられると、本人が書いた内容が消えるため、
+#       上限を超えたときは確認前にエラーで知らせる
+#   ・職種ごとの記入例は placeholder に出すだけ。応募条件でも必須資格でもない
+# ============================================================
+OPT_TAG = '<span class="pform__opt">任意</span>'
+
+
+def ef_row(f, job):
+    name, label = f['name'], f['label']
+    typ = f['type']
+    help_ = f.get('help') or ''
+    h = f'          <p class="pform__help">{E(help_)}</p>\n' if help_ else ''
+    err = f'          <p class="pform__err" id="err-{name}"></p>\n'
+    ar = f' aria-describedby="err-{name}"'
+    attrs = ''
+    sw = f.get('showWhen')
+    if sw:
+        attrs = (f' data-show-when="{E(sw["field"])}" data-show-value="{E(sw["value"])}" hidden')
+
+    if typ == 'checkbox':
+        boxes = '\n'.join(
+            f'            <label class="pcheck"><input type="checkbox" name="{name}" '
+            f'value="{E(v)}" data-multi="1"><span>{E(v)}</span></label>'
+            for v in f['options'])
+        return (f'        <div class="pform__row" data-field="{name}"{attrs}>\n'
+                f'          <span class="pform__lab" id="lab-{name}">{E(label)}{OPT_TAG}</span>\n'
+                f'{h}          <div class="pchecks" role="group" aria-labelledby="lab-{name}">\n'
+                f'{boxes}\n          </div>\n{err}        </div>\n')
+
+    if typ == 'select':
+        opts = '\n'.join(['            <option value="">選択してください</option>']
+                         + [f'            <option value="{E(v)}">{E(v)}</option>' for v in f['options']])
+        ctl = f'          <select id="f-{name}" name="{name}"{ar}>\n{opts}\n          </select>'
+    elif typ == 'textarea':
+        ex = ef_example(job, 'career' if name == 'entry_career' else
+                        ('skills' if name == 'entry_skills' else ''))
+        ph = f' placeholder="{E(ex)}"' if ex else ''
+        rows = int(f.get('rows') or 5)
+        ctl = (f'          <textarea id="f-{name}" name="{name}" rows="{rows}" '
+               f'data-max="{f["max"]}"{ph}{ar}></textarea>\n'
+               f'          <p class="pform__count"><span data-count-for="{name}">0</span>'
+               f' / {f["max"]} 文字</p>')
+    else:  # date
+        ctl = f'          <input type="date" id="f-{name}" name="{name}"{ar}>'
+
+    return (f'        <div class="pform__row" data-field="{name}"{attrs}>\n'
+            f'          <label class="pform__lab" for="f-{name}">{E(label)}{OPT_TAG}</label>\n'
+            f'{h}{ctl}\n{err}        </div>\n')
+
+
+def ef_section(no, job, fields):
+    """開閉できる任意セクション。閉じていても DOM には残るので、
+    入力内容の保持にも確認画面の表示にも影響しない。"""
+    sec = EF_SECTIONS[no]
+    rows = ''.join(ef_row(f, job) for f in fields if f['section'] == no)
+    if not rows:
+        return ''
+    return (f'        <details class="pfold" id="fold-{no}">\n'
+            f'          <summary class="pfold__sum">'
+            f'<span class="pfold__t">{E(sec["title"])}</span>'
+            f'<span class="pfold__hint">入力しなくても応募できます</span></summary>\n'
+            f'          <div class="pfold__body">\n'
+            f'            <p class="pfold__lead">{E(sec["lead"])}</p>\n'
+            f'{rows}          </div>\n'
+            f'        </details>\n')
+
+
+def ef_group(no, inner):
+    """開閉しないセクション（基本情報・その他連絡事項）の囲み。"""
+    sec = EF_SECTIONS[no]
+    lead = f'          <p class="pfold__lead">{E(sec["lead"])}</p>\n' if sec['lead'] else ''
+    return (f'        <div class="pgroup" id="grp-{no}">\n'
+            f'          <h3 class="pgroup__t">{E(sec["title"])}</h3>\n'
+            f'{lead}{inner}        </div>\n')
+
+
+def ef_confirm_rows(fields):
+    return [(f['name'], f['label']) for f in fields]
+
+
 # ---------- 1. 求人別エントリーページ ---------------------------------------
 
 # ============================================================
@@ -287,7 +404,9 @@ def entry_page(job):
     detail = job.get('detail_path') or ''
     detail_link = (f'      <p class="pjob__more"><a href="../{detail}">この求人の募集要項を見る →</a></p>\n'
                    if detail else '')
-    fields = (
+    # ===== ENTRY EXTRA v2 START：SECTION 01〜04 =====
+    ef = ef_for(job)
+    base = (
         field('name', 'お名前', True, autocomplete='name', placeholder='例）山田 太郎') +
         field('name_kana', 'フリガナ', True, autocomplete='off', placeholder='例）ヤマダ タロウ',
               help_='ひらがな・カタカナのどちらでも入力できます。') +
@@ -296,15 +415,25 @@ def entry_page(job):
               help_='選考のご連絡に使用します。受信できるアドレスをご入力ください。') +
         field('phone', '電話番号', True, itype='tel', autocomplete='tel', placeholder='例）06-1234-5678') +
         field('heard_from', 'PALを知ったきっかけ', False,
-              options=[(v, v if v else '選択してください') for v in HEARD_FROM]) +
+              options=[(v, v if v else '選択してください') for v in HEARD_FROM])
+    )
+    tail = (
         field('note', 'その他連絡事項', False, textarea=True,
               help_='ご希望の連絡時間帯や、ご質問などがあればご記入ください。',
               placeholder='例）平日18時以降にご連絡いただけると助かります。') +
-        CONSENT_ROW + HONEYPOT
+        CONSENT_ROW + HONEYPOT +
+        f'        <input type="hidden" name="entry_fields_version" value="{E(ENTRY_FIELDS_VERSION)}">\n'
     )
+    fields = (ef_group('01', base)
+              + ef_section('02', job, ef)
+              + ef_section('03', job, ef)
+              + ef_group('04', tail))
     conf = confirm_rows([('name', 'お名前'), ('name_kana', 'フリガナ'), ('email', 'メールアドレス'),
-                         ('phone', '電話番号'), ('heard_from', 'PALを知ったきっかけ'),
-                         ('note', 'その他連絡事項'), ('consent', '個人情報の取り扱い')])
+                         ('phone', '電話番号'), ('heard_from', 'PALを知ったきっかけ')]
+                        + ef_confirm_rows(ef)
+                        + [('note', 'その他連絡事項'), ('consent', '個人情報の取り扱い')])
+    extra_names = ','.join(f['name'] for f in ef)
+    # ===== ENTRY EXTRA v2 END =====
 
     # ===== 応募受付状態 v1：受付前の求人はフォームを置かない =====
     if not accepting(job):
@@ -341,12 +470,14 @@ def entry_page(job):
 {detail_link}    </div>
 
 {PREVIEW_NOTE}
-    <!-- ===== ENTRY FORM v1 START：応募フォーム（職種別）
-         受け付ける項目は、氏名・フリガナ・メール・電話・同意（必須）と
-         きっかけ・連絡事項（任意）のみ。ファイル添付の仕組みは持たない。 ===== -->
+    <!-- ===== ENTRY FORM v2 START：応募フォーム（職種別）
+         必須は 氏名・フリガナ・メール・電話・同意 のみ。
+         任意は きっかけ／連絡事項 と、SECTION 02-03 の経験・希望条件。
+         任意項目が 1 つも入力されていなくても応募できる。
+         ファイル添付の仕組みは持たない。 ===== -->
     <div class="pstep is-active" id="pfStep1">
       <h2 class="shead" tabindex="-1">応募内容を入力する</h2>
-      <form class="pform" id="pform" data-kind="entry" data-job-slug="{E(slug)}" data-job-code="{E(code)}" data-complete="complete.html" novalidate>
+      <form class="pform" id="pform" data-kind="entry" data-job-slug="{E(slug)}" data-job-code="{E(code)}" data-complete="complete.html" data-extra-fields="{E(extra_names)}" data-fields-version="{E(ENTRY_FIELDS_VERSION)}" novalidate>
 {fields}      </form>
       <div class="pacts">
         <button class="btn btn--red btn--lg" type="button" id="pfNext">入力内容を確認する</button>
@@ -361,7 +492,7 @@ def entry_page(job):
         <button class="btn btn--ghost btn--lg" type="button" id="pfBack">入力に戻る</button>
       </div>
     </div>
-    <!-- ===== ENTRY FORM v1 END ===== -->
+    <!-- ===== ENTRY FORM v2 END ===== -->
 
     <p class="entry__sec" style="margin-top:32px"><a href="index.html">ほかの募集中の求人を見る</a>　/　<a href="../contact.html">応募前に質問する（採用に関するお問い合わせ）</a></p>
   </div>

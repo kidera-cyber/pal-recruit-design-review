@@ -129,3 +129,53 @@
   .pform *,.pstep{transition:none!important;animation:none!important}
 }
 /* ===== PAL FORM v1 END ===== */
+
+/* ============================================================
+   ===== ENTRY EXTRA v2 START =====
+   任意項目（これまでのご経験 / ご希望の勤務条件）の見た目。
+   ・SECTION 見出しで入力の固まりを分ける
+   ・任意セクションは <details> で開閉。閉じていても DOM には残る
+   ・白／グレー／PALレッドの3色のみ。既存の .pform__* は上書きしない
+   ============================================================ */
+.pgroup{margin:0 0 8px}
+.pgroup__t{font-size:15px;font-weight:800;letter-spacing:.02em;color:var(--pf-ink);
+  margin:28px 0 4px;padding:0 0 0 11px;border-left:4px solid var(--pf-red);line-height:1.5}
+.pgroup:first-child .pgroup__t{margin-top:0}
+.pfold__lead{font-size:12.5px;color:var(--pf-mute);line-height:1.8;margin:8px 0 0}
+
+.pfold{border:1.5px solid var(--pf-line);border-radius:4px;background:var(--pf-bg);margin:26px 0 0}
+.pfold__sum{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;
+  padding:16px 44px 16px 18px;position:relative;font-size:15px;font-weight:800;color:var(--pf-ink)}
+.pfold__sum::-webkit-details-marker{display:none}
+.pfold__sum:focus-visible{outline:3px solid rgba(230,0,18,.22);outline-offset:2px}
+.pfold__t{letter-spacing:.02em}
+.pfold__hint{font-size:11.5px;font-weight:700;color:var(--pf-mute);background:#eef1f4;border-radius:2px;padding:3px 8px}
+.pfold__sum::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;
+  border-right:2px solid var(--pf-mute);border-bottom:2px solid var(--pf-mute);
+  transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+.pfold[open] .pfold__sum::after{transform:translateY(-20%) rotate(225deg)}
+.pfold[open] .pfold__sum{border-bottom:1px solid var(--pf-line)}
+.pfold__body{padding:4px 18px 18px;background:#fff}
+.pfold__body>.pform__row:first-of-type{border-top:none}
+.pfold.is-invalid{border-color:var(--pf-red)}
+
+.pform__count{margin:6px 0 0;font-size:12px;color:var(--pf-mute);text-align:right;font-variant-numeric:tabular-nums}
+.pform__count.is-over{color:var(--pf-red);font-weight:800}
+
+.pchecks{display:flex;flex-wrap:wrap;gap:8px}
+.pcheck{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--pf-line);border-radius:4px;
+  background:#fff;padding:9px 13px;font-size:14px;cursor:pointer;line-height:1.4}
+.pcheck input{width:17px;height:17px;margin:0;accent-color:var(--pf-red)}
+.pcheck:has(input:checked){border-color:var(--pf-red);background:#fff6f6}
+.pcheck:focus-within{outline:3px solid rgba(230,0,18,.22);outline-offset:1px}
+
+.pform input[type=date]{font:inherit;font-size:15px;padding:12px 14px;border:1.5px solid var(--pf-line);
+  border-radius:4px;background:#fff;color:var(--pf-ink);width:100%;max-width:280px}
+
+@media (max-width:640px){
+  .pfold__sum{padding:14px 38px 14px 14px;font-size:14.5px}
+  .pfold__body{padding:4px 14px 14px}
+  .pcheck{padding:10px 12px}
+  .pgroup__t{font-size:14.5px}
+}
+/* ===== ENTRY EXTRA v2 END ===== */

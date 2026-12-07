@@ -1,0 +1,138 @@
+{
+  "version": "entry-v2-2026-12",
+  "note": "エントリーフォームの任意項目の正本。PRM（TypeScript）と採用サイトの生成器（build_entry.py）が同じこのファイルを読む。片方だけを直すと公開時の突き合わせで止まる。",
+  "sections": [
+    { "no": "01", "title": "基本情報", "lead": "ご連絡に必要な情報です。", "collapsible": false },
+    { "no": "02", "title": "これまでのご経験について（任意）",
+      "lead": "これまでのご経験やスキルについて、差し支えない範囲でお聞かせください。すべて任意項目ですので、入力せずにご応募いただくことも可能です。",
+      "collapsible": true },
+    { "no": "03", "title": "ご希望の勤務条件（任意）",
+      "lead": "ご希望があればお聞かせください。入力がなくてもご応募いただけます。",
+      "collapsible": true },
+    { "no": "04", "title": "その他連絡事項・個人情報の取り扱い", "lead": "", "collapsible": false }
+  ],
+  "fields": [
+    {
+      "name": "entry_employment_status", "column": "entry_employment_status",
+      "label": "現在の就業状況", "section": "02", "type": "select", "max": 40,
+      "help": "", "shiftOnly": false,
+      "options": ["在職中", "離職中", "学生", "自営業・フリーランス", "その他", "回答しない"]
+    },
+    {
+      "name": "entry_education", "column": "entry_education",
+      "label": "最終学歴", "section": "02", "type": "select", "max": 40,
+      "help": "学校名や卒業年度の入力は不要です。", "shiftOnly": false,
+      "options": ["中学校", "高等学校", "専門学校", "短期大学", "高等専門学校", "大学", "大学院", "その他", "回答しない"]
+    },
+    {
+      "name": "entry_career", "column": "entry_career",
+      "label": "これまでの職歴・経歴", "section": "02", "type": "textarea", "max": 4000, "rows": 8,
+      "help": "これまで経験されたお仕事や担当業務、経験年数などを簡単にご記入ください。正式な職務経歴書の形式でなくて構いません。",
+      "shiftOnly": false, "options": []
+    },
+    {
+      "name": "entry_skills", "column": "entry_skills",
+      "label": "資格・免許・スキル", "section": "02", "type": "textarea", "max": 2000, "rows": 5,
+      "help": "お持ちの資格や免許、業務で使えるソフト・機器などがあればご記入ください。応募に必須の資格ではありません。",
+      "shiftOnly": false, "options": []
+    },
+    {
+      "name": "entry_motivation", "column": "entry_motivation",
+      "label": "志望動機", "section": "02", "type": "textarea", "max": 4000, "rows": 6,
+      "help": "応募のきっかけや、興味を持たれた点をお聞かせください。", "shiftOnly": false, "options": []
+    },
+    {
+      "name": "entry_self_pr", "column": "entry_self_pr",
+      "label": "自己PR", "section": "02", "type": "textarea", "max": 4000, "rows": 6,
+      "help": "ご自身の強みや、仕事で大切にされていることなどをご記入ください。", "shiftOnly": false, "options": []
+    },
+
+    {
+      "name": "entry_start_option", "column": "entry_start_option",
+      "label": "勤務開始可能日", "section": "03", "type": "select", "max": 40,
+      "help": "確定していなくて構いません。", "shiftOnly": false,
+      "options": ["すぐに勤務可能", "1か月以内", "3か月以内", "希望日を入力する", "相談したい", "未定"]
+    },
+    {
+      "name": "entry_start_date", "column": "entry_start_date",
+      "label": "勤務開始の希望日", "section": "03", "type": "date", "max": 10,
+      "help": "「希望日を入力する」を選んだ場合のみご記入ください。", "shiftOnly": false,
+      "options": [], "showWhen": { "field": "entry_start_option", "value": "希望日を入力する" }
+    },
+    {
+      "name": "entry_work_days", "column": "entry_work_days",
+      "label": "勤務可能な曜日", "section": "03", "type": "checkbox", "max": 60,
+      "help": "", "shiftOnly": true,
+      "options": ["月", "火", "水", "木", "金", "土", "日", "応相談"]
+    },
+    {
+      "name": "entry_work_hours", "column": "entry_work_hours",
+      "label": "勤務可能な時間帯", "section": "03", "type": "checkbox", "max": 120,
+      "help": "", "shiftOnly": true,
+      "options": ["早朝（9時まで）", "午前", "午後", "夕方", "夜間", "深夜", "応相談"]
+    },
+    {
+      "name": "entry_days_per_week", "column": "entry_days_per_week",
+      "label": "週に勤務できる日数", "section": "03", "type": "select", "max": 20,
+      "help": "", "shiftOnly": true,
+      "options": ["週1日", "週2日", "週3日", "週4日", "週5日", "週6日以上", "応相談"]
+    },
+    {
+      "name": "entry_work_period", "column": "entry_work_period",
+      "label": "勤務可能期間", "section": "03", "type": "select", "max": 20,
+      "help": "", "shiftOnly": true,
+      "options": ["長期希望", "短期希望", "応相談"]
+    },
+    {
+      "name": "entry_desired_conditions", "column": "entry_desired_conditions",
+      "label": "希望する勤務条件", "section": "03", "type": "textarea", "max": 1000, "rows": 4,
+      "help": "勤務地、勤務時間、働き方などのご希望があればご記入ください。",
+      "shiftOnly": false, "options": []
+    },
+    {
+      "name": "entry_contact_time", "column": "entry_contact_time",
+      "label": "ご連絡しやすい時間帯", "section": "03", "type": "select", "max": 40,
+      "help": "", "shiftOnly": false,
+      "options": ["指定なし", "午前（9時〜12時）", "午後（12時〜17時）", "夕方以降（17時〜19時）", "平日のみ", "土日のみ", "メールでの連絡を希望"]
+    }
+  ],
+  "shiftHiddenForEmployment": ["FULL_TIME"],
+  "categoryExamples": {
+    "物流センター運営": {
+      "career": "例）食品倉庫でのピッキング・検品を3年、うち1年はパート10名のシフト作成を担当",
+      "skills": "例）フォークリフト運転技能講習修了、WMS（倉庫管理システム）の入力、Excel（SUM・VLOOKUP）"
+    },
+    "衛生清掃・クレンリネス": {
+      "career": "例）食品工場の洗浄・清掃を2年、設備の分解洗浄と記録表の記入を担当",
+      "skills": "例）高圧洗浄機の取り扱い、衛生管理（HACCP）の講習受講、普通自動車免許"
+    },
+    "FDE": {
+      "career": "例）業務システムの導入支援を4年、現場ヒアリングから運用定着まで担当",
+      "skills": "例）SQL、Python、業務フロー作成、顧客折衝、プロジェクト管理"
+    },
+    "システム / プロダクト開発": {
+      "career": "例）自社Webサービスの開発を5年、フロントエンドと API 設計を担当",
+      "skills": "例）TypeScript、React、Next.js、PostgreSQL、Git、AWS"
+    },
+    "DTS・運送部": {
+      "career": "例）4tトラックでのルート配送を6年、首都圏の定期便を担当",
+      "skills": "例）中型自動車免許（8t限定解除）、フォークリフト運転技能講習修了、デジタコの操作"
+    },
+    "営業": {
+      "career": "例）法人向けの新規開拓営業を3年、物流会社・製造業を担当",
+      "skills": "例）提案資料の作成、SFA/CRM の入力、Excel・PowerPoint"
+    },
+    "マーケティング・コンテンツ制作": {
+      "career": "例）BtoB サイトの記事制作と SNS 運用を3年担当",
+      "skills": "例）SEO、Google Analytics、Adobe Photoshop、動画編集（Premiere Pro）"
+    },
+    "人材派遣営業": {
+      "career": "例）人材派遣の営業とコーディネーターを4年、製造業向けの人員手配を担当",
+      "skills": "例）労働者派遣法の実務知識、求人原稿の作成、面談・マッチング"
+    },
+    "人事・労務": {
+      "career": "例）中途採用の実務を3年、母集団形成から入社手続きまで担当",
+      "skills": "例）社会保険手続き、給与計算、採用管理システムの運用、Excel"
+    }
+  }
+}

@@ -101,8 +101,30 @@
 
   function rowOf(el) { return el.closest ? el.closest('.pform__row') : null; }
 
+  /** 項目名（エラー文に使う）。ラベルの「任意」バッジは除く。 */
+  function labelOf(el) {
+    var row = rowOf(el);
+    var lab = row && $('.pform__lab', row);
+    if (!lab) return 'この項目';
+    return String(lab.textContent || '').replace(/必須|任意/g, '').trim() || 'この項目';
+  }
+
   function validateField(el) {
     var name = el.name, rule = RULES[name];
+    /* ===== ENTRY EXTRA v2：任意の長文は「切り捨て」ではなくエラーで知らせる =====
+       maxlength を使うと入力途中で黙って切れてしまうため、上限は data-max で
+       持たせ、確認へ進む前に本人へ伝える。 */
+    var max = parseInt(el.getAttribute('data-max') || '0', 10);
+    if (max > 0) {
+      var len = Array.from(String(el.value || '')).length;
+      var r0 = rowOf(el), e0 = r0 && $('.pform__err', r0);
+      var over = len > max;
+      if (r0) { r0.classList.toggle('is-invalid', over); }
+      if (e0) text(e0, over ? (labelOf(el) + 'は' + max + '文字以内でご記入ください（現在 ' + len + ' 文字）。') : '');
+      el.setAttribute('aria-invalid', over ? 'true' : 'false');
+      if (over) return false;
+      if (!rule) return true;
+    }
     if (!rule) return true;
     var row = rowOf(el), err = row && $('.pform__err', row);
     var v = (el.type === 'checkbox') ? (el.checked ? 'on' : '') : String(el.value || '').trim();
@@ -178,6 +200,43 @@
       el.addEventListener('change', function () { if (rowOf(el) && rowOf(el).classList.contains('is-invalid')) validateField(el); });
     });
 
+    /* ===== ENTRY EXTRA v2：文字数の表示・条件つき項目・開閉セクション ===== */
+    function paintCount(el) {
+      var max = parseInt(el.getAttribute('data-max') || '0', 10);
+      if (!max) return;
+      var out = $('[data-count-for="' + el.name + '"]', form);
+      if (!out) return;
+      var len = Array.from(String(el.value || '')).length;
+      out.textContent = String(len);
+      var box = out.parentNode;
+      if (box && box.classList) box.classList.toggle('is-over', len > max);
+    }
+    $$('[data-max]', form).forEach(function (el) {
+      paintCount(el);
+      el.addEventListener('input', function () { paintCount(el); });
+    });
+
+    function paintShowWhen() {
+      $$('.pform__row[data-show-when]', form).forEach(function (row) {
+        var src = form.querySelector('[name="' + row.getAttribute('data-show-when') + '"]');
+        var want = row.getAttribute('data-show-value');
+        var on = !!src && String(src.value || '') === want;
+        row.hidden = !on;
+        if (!on) $$('[name]', row).forEach(function (el) { el.value = ''; });
+      });
+    }
+    paintShowWhen();
+    form.addEventListener('change', paintShowWhen);
+
+    /** 任意セクションの中でエラーが出たら、そのセクションを開く */
+    function openInvalidFolds() {
+      $$('.pfold', form).forEach(function (fo) {
+        var bad = !!fo.querySelector('.pform__row.is-invalid');
+        fo.classList.toggle('is-invalid', bad);
+        if (bad) fo.open = true;
+      });
+    }
+
     var started = false;
     form.addEventListener('input', function () {
       if (started) return;
@@ -190,8 +249,19 @@
     function collect() {
       var o = {};
       $$('[name]', form).forEach(function (el) {
+        /* ===== ENTRY EXTRA v2：複数選択（曜日・時間帯）をまとめる ===== */
+        if (el.getAttribute('data-multi') === '1') {
+          if (!el.checked) { if (!(el.name in o)) o[el.name] = ''; return; }
+          o[el.name] = o[el.name] ? (o[el.name] + '、' + el.value) : el.value;
+          return;
+        }
         if (el.type === 'checkbox') { o[el.name] = el.checked ? 'true' : ''; }
         else { o[el.name] = String(el.value || '').trim(); }
+      });
+      /* 条件で隠している項目は、値が残っていても送らない */
+      $$('.pform__row[data-show-when]', form).forEach(function (row) {
+        if (!row.hidden) return;
+        $$('[name]', row).forEach(function (el) { o[el.name] = ''; });
       });
       return o;
     }
@@ -213,11 +283,14 @@
       var bad = [];
       $$('[name]', form).forEach(function (el) {
         if (el.name === 'company_url') return;
+        var hr = rowOf(el);
+        if (hr && hr.hidden) return;             // 条件で隠している項目は検証しない
         if (!validateField(el)) {
           var row = rowOf(el), e = row && $('.pform__err', row);
           if (e && e.textContent) bad.push(e.textContent);
         }
       });
+      openInvalidFolds();
       if (bad.length) {
         showErrors(bad);
         var first = $('.pform__row.is-invalid [name]', form);
@@ -265,6 +338,14 @@
           payload.job_slug = jobSlug;
           payload.heard_from = v.heard_from || '';
           payload.note = v.note || '';
+          /* ===== ENTRY EXTRA v2 =====
+             この求人のフォームに実際に出した任意項目だけを送る。
+             一覧は生成器が data-extra-fields に書き出している。 */
+          (form.getAttribute('data-extra-fields') || '').split(',').forEach(function (k) {
+            k = k.trim();
+            if (k) payload[k] = v[k] || '';
+          });
+          payload.entry_fields_version = v.entry_fields_version || '';
         } else {
           payload.category = v.category || '';
           payload.job_slug = v.job_slug || '';
