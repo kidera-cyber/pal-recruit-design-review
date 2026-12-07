@@ -113,6 +113,8 @@ def head(j, depth):
      文言・リンク・会社情報は変更していない。
      戻すときは <body> の we と、この link の2行を外す。 ===== -->
 <link rel="stylesheet" href="{p}assets/css/white-editorial.css?v=5">
+<!-- ===== JOB PHOTOS v1：求人写真の掲載用。写真が無い求人では何も描画されない ===== -->
+<link rel="stylesheet" href="{p}assets/css/job-photos.css?v=1">
 {ld}
 <style>
 .proto-bar{{background:#000;color:#fff;padding:10px 20px;font-size:12.5px;text-align:center;position:relative;z-index:600}}
@@ -214,6 +216,68 @@ def crumb(j, depth):
             f'<span aria-current="page">{E(j["crumb"])}</span></div></nav>')
 
 
+# ============================================================
+# ===== JOB PHOTOS v1：求人写真 =====
+# PRM が渡す写真データだけを描く。写真が無ければ空文字を返すので、
+# 既存の求人（写真なし）のHTMLは1文字も変わらない。
+# 画像のパスは PRM 側で検証済みのサイト内相対パス。
+# ============================================================
+
+def _img(ph, pre, cls='jdfig', lazy=True):
+    """写真1枚。width/height を必ず入れてレイアウトのずれを防ぐ"""
+    src = ph.get('src') or ''
+    if not src:
+        return ''
+    wh = ''
+    if ph.get('w') and ph.get('h'):
+        wh = ' width="%d" height="%d"' % (int(ph['w']), int(ph['h']))
+    # 管理画面のプレビューでは、PRM が配信する絶対パス（/api/...）が来る。
+    # その場合はサイト内の相対パスを前に付けない。
+    if src.startswith('/') or src.startswith('http'):
+        pre = ''
+    focus = ph.get('focus') or 'center'
+    cap = ph.get('caption') or ''
+    cap_html = '<figcaption>%s</figcaption>' % E(cap) if cap else ''
+    ld = ' loading="lazy" decoding="async"' if lazy else ' decoding="async"'
+    return ('<figure class="%s %s--%s"><img src="%s%s" alt="%s"%s%s>%s</figure>'
+            % (cls, cls, focus, pre, E(src), E(ph.get('alt') or ''), wh, ld, cap_html))
+
+
+def hero_html(j, pre):
+    ph = j.get('hero')
+    if not ph or not ph.get('src'):
+        return ''
+    body = '    ' + _img(ph, pre, lazy=False)
+    return '\n<section class="jdhero reveal">\n  <div class="wrap">\n' + body + '\n  </div>\n</section>'
+
+
+def photos_html(items, pre):
+    """節のうしろに並べる写真。layout=pair が続くときは2枚を横に並べる"""
+    if not items:
+        return ''
+    out, i = [], 0
+    while i < len(items):
+        cur = items[i]
+        if (cur.get('layout') == 'pair') and i + 1 < len(items) and items[i + 1].get('layout') == 'pair':
+            out.append('      <div class="jdfigs">%s%s</div>'
+                       % (_img(cur, pre), _img(items[i + 1], pre)))
+            i += 2
+        else:
+            out.append('      ' + _img(cur, pre))
+            i += 1
+    return '\n'.join(out)
+
+
+def gallery_html(j, pre):
+    items = j.get('gallery') or []
+    if not items:
+        return ''
+    figs = '\n'.join('        ' + _img(x, pre) for x in items)
+    return ('\n    <section class="jdsec jdgal reveal">\n'
+            '      <h2 class="jdsec__h"><span class="en">PHOTO</span>職場の様子</h2>\n'
+            '      <div class="jdgal__g">\n' + figs + '\n      </div>\n    </section>')
+
+
 def blocks_html(blocks):
     out = []
     for b in blocks:
@@ -253,12 +317,24 @@ def main_openings(j):
         sums.append(f'      <div class="jdsum__i"><dt>{E(r["dt"])}</dt>'
                     f'<dd class="{cls}">{E(r["dd"])}{sub}</dd></div>')
     secs = []
+    # ===== JOB PHOTOS v1：節番号ごとの写真を、その節のうしろに置く =====
+    pre = '../../'
+    photos = j.get('photos') or {}
     for s in j['sections']:
+        ph = photos_html(photos.get(str(s.get('no') or '')) or [], pre)
+        ph = ('\n' + ph) if ph else ''
         secs.append(
             f'''    <section class="jdsec reveal">
       <h2 class="jdsec__h"><span class="en">{E(s["no"])}</span>{E(s["title"])}</h2>
-{blocks_html(s["blocks"])}
+{blocks_html(s["blocks"])}{ph}
     </section>''')
+    # 節に結びつかない写真は、本文の最後にまとめる
+    tail = photos_html(photos.get('_end') or [], pre)
+    if tail:
+        secs.append('    <section class="jdsec reveal">\n' + tail + '\n    </section>')
+    gal = gallery_html(j, pre)
+    if gal:
+        secs.append(gal.strip('\n'))
     nl2 = '\n\n'
     e = j.get('entry', {})
     cm = (j['head_comment'] + '\n') if j.get('head_comment') else ''
@@ -277,7 +353,7 @@ def main_openings(j):
     </dl>{hn}
   </div>
 </section>
-
+{hero_html(j, '../../')}
 <section class="sec sec--tight">
   <div class="wrap">
 {nl2.join(secs)}
@@ -386,6 +462,19 @@ def main_driver(j):
     if j.get('entry_sec_link'):
         l = j['entry_sec_link']
         sec2 = f'\n    <p class="entry__sec"><a href="{l["href"]}">{E(l["label"])}</a></p>'
+    # ===== JOB PHOTOS v1：ドライバー型は本文のうしろに写真を置く =====
+    _ph = j.get('photos') or {}
+    _all = []
+    for _k in sorted(_ph.keys()):
+        _all.extend(_ph[_k])
+    _body = photos_html(_all, '../')
+    driver_photos = ('\n<section class="sec sec--tight"><div class="wrap">\n'
+                     + _body + '\n</div></section>') if _body else ''
+    _gal = gallery_html(j, '../')
+    if _gal:
+        driver_photos += ('\n<section class="sec sec--tight"><div class="wrap">'
+                          + _gal + '\n</div></section>')
+
     nl2 = '\n\n'
     return f'''<main id="main">
 {crumb(j, 1)}
@@ -397,8 +486,8 @@ def main_driver(j):
     <p class="plead">{j["lead"]}</p>
   </div>
 </section>
-
-{nl2.join(secs)}
+{hero_html(j, '../')}
+{nl2.join(secs)}{driver_photos}
 
 <section class="entry">
   <div class="entry__inner wrap--narrow reveal">

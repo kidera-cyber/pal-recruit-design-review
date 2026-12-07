@@ -1,0 +1,60 @@
+/* ============================================================
+   ===== JOB PHOTOS v1 =====
+   求人詳細ページに写真を載せるためのスタイル。
+   採用サイトの白基調・PALレッドのアクセントに合わせる。
+   写真が無い求人では、この中のどの要素も出力されないため、
+   空の枠や余分な余白は生まれない。
+   新しいアニメーションは足していない（既存の .reveal に任せる）。
+   ============================================================ */
+
+.jdfig{ margin:0 0 clamp(18px,3vw,30px); }
+.jdfig img{
+  display:block; width:100%; height:auto;
+  background:#F1F2F4;                 /* 読み込み前の下地。崩れ防止 */
+  border-radius:2px;
+}
+.jdfig figcaption{
+  margin-top:8px; font-size:12.5px; line-height:1.7; color:#606773;
+  padding-left:10px; border-left:2px solid #E60012;
+}
+
+/* ---- メイン画像（求人詳細の冒頭） ---- */
+.jdhero{ padding:0; }
+.jdhero .wrap{ padding-top:clamp(14px,2.4vw,24px); }
+.jdhero .jdfig img{
+  aspect-ratio:16/9; object-fit:cover;
+}
+.jdfig--top img{ object-position:50% 12%; }
+.jdfig--bottom img{ object-position:50% 88%; }
+.jdfig--center img{ object-position:50% 50%; }
+
+/* ---- 仕事内容の中の写真 ---- */
+.jdsec .jdfig{ margin-top:clamp(14px,2.2vw,22px); }
+.jdsec .jdfig img{ aspect-ratio:16/9; object-fit:cover; }
+
+/* ---- 2枚の横並び ---- */
+.jdfigs{
+  display:grid; gap:clamp(10px,1.6vw,16px);
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  margin:clamp(14px,2.2vw,22px) 0 clamp(18px,3vw,30px);
+}
+.jdfigs .jdfig{ margin:0; }
+.jdfigs .jdfig img{ aspect-ratio:4/3; object-fit:cover; }
+
+/* ---- 職場環境ギャラリー ---- */
+.jdgal{ margin-top:clamp(10px,1.8vw,18px); }
+.jdgal__g{
+  display:grid; gap:clamp(10px,1.6vw,16px);
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.jdgal__g .jdfig{ margin:0; }
+.jdgal__g .jdfig img{ aspect-ratio:4/3; object-fit:cover; }
+
+@media (max-width:760px){
+  .jdfigs{ grid-template-columns:1fr; }
+  .jdgal__g{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .jdfig figcaption{ font-size:12px; }
+}
+@media (max-width:420px){
+  .jdgal__g{ grid-template-columns:1fr; }
+}
